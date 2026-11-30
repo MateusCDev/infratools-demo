@@ -29,21 +29,34 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,-ap
 <a class="portal-skip-link" href="#main-content">Pular para o conteúdo principal</a>
 <header class="portal-header">
   <div class="portal-bar">
+    <button id="portal-drawer-btn" class="btn tiny portal-drawer-btn" type="button" aria-label="Abrir menu lateral de módulos" aria-expanded="false" hidden>☰</button>
     <a class="portal-brand" href="./" data-module="central"><svg class="demo-brand-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 215 44" height="34" fill="none" role="img" aria-label="InfraTools"><rect x="2" y="3" width="38" height="38" rx="10" fill="#d90018"/><path d="M11 29L17.5 16L24 25.5L30.5 14" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="29" r="2.4" fill="#fff"/><circle cx="17.5" cy="16" r="2.4" fill="#fff"/><circle cx="24" cy="25.5" r="2.4" fill="#fff"/><circle cx="30.5" cy="14" r="2.6" fill="#ffd7dc"/><text x="49" y="25" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="20" font-weight="800" fill="currentColor" letter-spacing="-0.4">Infra<tspan fill="#e02941">Tools</tspan></text><text x="50" y="37" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="8.5" font-weight="700" fill="var(--portal-muted)" letter-spacing="1.2">TELECOM OPS SUITE</text></svg><span>Demo Portfólio</span></a>
-    <nav class="portal-tabs" aria-label="Módulos da Infraestrutura">
-      <a href="./" data-module="central">Visão geral</a>
-      <a href="./?modulo=inspecoes" data-module="inspecoes">Inspeções POPs</a>
-      <a href="./?modulo=ativos" data-module="ativos" hidden>Ativos</a>
-      <a href="./?modulo=frota" data-module="frota" hidden>Frota</a>
-      <a href="./?modulo=fttx" data-module="fttx" hidden>FTTx</a>
-      <a href="./?modulo=otdr" data-module="otdr" hidden>OTDR + OZmap</a>
-      <a href="./?modulo=viabilidade" data-module="viabilidade" hidden>Viabilidade FTTH</a>
-      <a href="./?modulo=netbox" data-module="netbox" hidden>ETL NetBox</a>
-      <a href="./?modulo=fibra" data-module="fibra" hidden>Fibra Import</a>
-    </nav>
-    <div class="portal-actions"><span id="save" role="status">Dados neste dispositivo</span><button class="btn tiny" type="button" id="goHome">Estações</button><button id="portal-cmd-btn" class="btn tiny portal-cmd-trigger" type="button" aria-label="Busca rápida e navegação (Ctrl+K)" title="Busca rápida de módulos e ações (Ctrl+K)" hidden>⌕ Buscar <kbd>Ctrl+K</kbd></button><button id="portal-order-btn" class="btn tiny" type="button" aria-label="Organizar ordem do menu" title="Organizar ordem dos módulos no menu" hidden>⇄ Menu</button><button id="portal-help-btn" class="btn tiny" type="button" aria-label="Abrir guia rápido e governança" title="Guia rápido e atalhos (?)">? Ajuda</button><button id="portal-theme-toggle" class="btn tiny" type="button" aria-label="Alternar tema claro e escuro">☾ Tema</button><button id="portal-signout" class="btn tiny" type="button" hidden>Sair do portal</button></div>
+    <span id="portal-active-crumb" class="portal-active-crumb" hidden></span>
+    <div class="portal-actions"><span id="save" role="status">Dados neste dispositivo</span><button class="btn tiny" type="button" id="goHome">Estações</button><button id="portal-cmd-btn" class="btn tiny portal-cmd-trigger" type="button" aria-label="Busca rápida e navegação (Ctrl+K)" title="Busca rápida de módulos e ações (Ctrl+K)" hidden>⌕ Buscar <kbd>Ctrl+K</kbd></button><button id="portal-help-btn" class="btn tiny" type="button" aria-label="Abrir guia rápido e governança" title="Guia rápido e atalhos (?)">? Ajuda</button><button id="portal-theme-toggle" class="btn tiny" type="button" aria-label="Alternar tema claro e escuro">☾ Tema</button><button id="portal-signout" class="btn tiny" type="button" hidden>Sair</button></div>
   </div>
 </header>
+<aside id="portal-sidebar" class="portal-sidebar" aria-label="Menu lateral de módulos" hidden>
+  <div class="portal-sidebar-head">
+    <span class="portal-sidebar-label">Módulos</span>
+    <button id="portal-sidebar-toggle" class="portal-sidebar-toggle" type="button" aria-label="Recolher ou expandir menu lateral" title="Recolher / expandir menu">‹</button>
+  </div>
+  <nav class="portal-tabs" aria-label="Módulos da Infraestrutura">
+    <a href="./" data-module="central" title="Visão geral"><span class="nav-ic" aria-hidden="true">⊞</span><span class="nav-tx">Visão geral</span></a>
+    <a href="./?modulo=inspecoes" data-module="inspecoes" title="Inspeções POPs"><span class="nav-ic" aria-hidden="true">📋</span><span class="nav-tx">Inspeções POPs</span></a>
+    <a href="./?modulo=ativos" data-module="ativos" title="Ativos" hidden><span class="nav-ic" aria-hidden="true">🖥</span><span class="nav-tx">Ativos</span></a>
+    <a href="./?modulo=frota" data-module="frota" title="Frota" hidden><span class="nav-ic" aria-hidden="true">🚐</span><span class="nav-tx">Frota</span></a>
+    <a href="./?modulo=fttx" data-module="fttx" title="FTTx" hidden><span class="nav-ic" aria-hidden="true">📐</span><span class="nav-tx">FTTx</span></a>
+    <a href="./?modulo=otdr" data-module="otdr" title="OTDR + OZmap" hidden><span class="nav-ic" aria-hidden="true">📡</span><span class="nav-tx">OTDR + OZmap</span></a>
+    <a href="./?modulo=viabilidade" data-module="viabilidade" title="Viabilidade FTTH" hidden><span class="nav-ic" aria-hidden="true">📍</span><span class="nav-tx">Viabilidade FTTH</span></a>
+    <a href="./?modulo=netbox" data-module="netbox" title="ETL NetBox" hidden><span class="nav-ic" aria-hidden="true">🔄</span><span class="nav-tx">ETL NetBox</span></a>
+    <a href="./?modulo=fibra" data-module="fibra" title="Fibra Import" hidden><span class="nav-ic" aria-hidden="true">🗺</span><span class="nav-tx">Fibra Import</span></a>
+  </nav>
+  <div class="portal-sidebar-foot">
+    <button id="portal-order-btn" class="btn tiny portal-sidebar-order" type="button" aria-label="Organizar ordem do menu" title="Organizar ordem dos módulos no menu" hidden><span class="nav-ic" aria-hidden="true">⇄</span><span class="nav-tx">Organizar menu</span></button>
+    <div id="portal-sidebar-user" class="portal-sidebar-user"></div>
+  </div>
+</aside>
+<div id="portal-sidebar-backdrop" class="portal-sidebar-backdrop" hidden></div>
 <div id="portal-update-banner" class="portal-update-banner" role="status" hidden>
   <span>Nova versão do portal disponível.</span>
   <button type="button" class="btn tiny primary" id="portal-update-apply">Atualizar agora</button>

@@ -18,7 +18,14 @@
   const orderDialog = document.getElementById('portal-order-dialog');
   const cmdBtn = document.getElementById('portal-cmd-btn');
   const cmdDialog = document.getElementById('portal-cmd-dialog');
+  const sidebar = document.getElementById('portal-sidebar');
+  const sidebarToggle = document.getElementById('portal-sidebar-toggle');
+  const drawerBtn = document.getElementById('portal-drawer-btn');
+  const sidebarBackdrop = document.getElementById('portal-sidebar-backdrop');
+  const activeCrumb = document.getElementById('portal-active-crumb');
+  const sidebarUser = document.getElementById('portal-sidebar-user');
   const NAV_ORDER_KEY = 'voanet_nav_order_v1';
+  const SIDEBAR_COLLAPSE_KEY = 'voanet_sidebar_collapsed_v1';
   const currentScript = new URL(document.currentScript.src);
   const version = currentScript.searchParams.get('v');
   const fleetUrl = new URL('./frota/', currentScript);
@@ -261,7 +268,19 @@
     signOut.hidden = !signedIn;
     if (orderBtn) orderBtn.hidden = !signedIn;
     if (cmdBtn) cmdBtn.hidden = !signedIn;
+    if (drawerBtn) drawerBtn.hidden = !signedIn;
+    if (sidebar) sidebar.hidden = isGoogleMode() && !signedIn;
     navigation.hidden = isGoogleMode() && !signedIn;
+    document.body?.classList?.toggle?.('has-sidebar', signedIn || !isGoogleMode());
+    if (activeCrumb) {
+      activeCrumb.hidden = !signedIn;
+      activeCrumb.textContent = module === 'central' ? 'Visão geral' : (modules[module]?.[0] || '');
+    }
+    if (sidebarUser && signedIn && googleUser) {
+      sidebarUser.innerHTML = `<strong>${manager ? 'Gestão' : 'Operação'}</strong><small>${esc(googleUser.email)}</small>`;
+    } else if (sidebarUser) {
+      sidebarUser.textContent = '';
+    }
     if (signedIn) applyNavOrder();
     brand.dataset.module = isGoogleMode() ? 'central' : 'inspecoes';
     document.body.dataset.portalModule = app.hidden ? module : 'inspecoes';
@@ -501,6 +520,39 @@
   orderBtn?.addEventListener?.('click', openMenuOrderDialog);
   document.addEventListener?.('click', ev => {
     if (ev.target?.closest?.('[data-open-menu-order]')) openMenuOrderDialog();
+  });
+
+  // Controle adaptável do menu lateral (recolher no desktop + drawer no mobile/tablet)
+  function setSidebarCollapsed(collapsed) {
+    document.body?.classList?.toggle?.('sidebar-collapsed', collapsed);
+    if (sidebarToggle) {
+      sidebarToggle.textContent = collapsed ? '›' : '‹';
+      sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+      sidebarToggle.title = collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral';
+    }
+    try { localStorage.setItem(SIDEBAR_COLLAPSE_KEY, collapsed ? '1' : '0'); } catch (_) {}
+  }
+  function setDrawerOpen(open) {
+    sidebar?.classList?.toggle?.('is-open', open);
+    if (sidebarBackdrop) sidebarBackdrop.hidden = !open;
+    drawerBtn?.setAttribute?.('aria-expanded', String(open));
+  }
+  try {
+    if (localStorage.getItem(SIDEBAR_COLLAPSE_KEY) === '1') setSidebarCollapsed(true);
+  } catch (_) {}
+  sidebarToggle?.addEventListener?.('click', () => {
+    const next = !document.body?.classList?.contains?.('sidebar-collapsed');
+    setSidebarCollapsed(next);
+  });
+  drawerBtn?.addEventListener?.('click', () => {
+    setDrawerOpen(!sidebar?.classList?.contains?.('is-open'));
+  });
+  sidebarBackdrop?.addEventListener?.('click', () => setDrawerOpen(false));
+  navigation?.addEventListener?.('click', ev => {
+    if (ev.target?.closest?.('a')) setDrawerOpen(false);
+  });
+  document.addEventListener?.('keydown', ev => {
+    if (ev.key === 'Escape' && sidebar?.classList?.contains?.('is-open')) setDrawerOpen(false);
   });
 
   // Paleta de Comandos / Busca Rápida Global (Ctrl+K)

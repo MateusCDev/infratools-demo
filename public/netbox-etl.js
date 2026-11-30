@@ -115,6 +115,9 @@
       if (nbRes?.ok) {
         state.nbConfigured = Boolean(nbRes.configured);
         state.nbHost = nbRes.host || '';
+        if (state.nbConfigured && !state.nbCatalog && typeof googleAccessKey === 'string' && googleAccessKey) {
+          connectNetboxCatalog();
+        }
       }
     } catch (_) {}
     render();
@@ -422,8 +425,8 @@
           <p>Lê as planilhas de <strong>Controle de Estações</strong> direto do SharePoint, pasta OneDrive ou <code>.xlsx/.zip</code> (sem precisar compactar em ZIP), concilia DIOs, equipamentos e cabos por POP e valida contra o NetBox em modo conservador.</p>
         </div>
         <div class="nb-status-row">
-          <span class="nb-pill ${state.spConfigured ? 'ok' : 'warn'}">${state.spConfigured ? '☁ SharePoint Graph ativo' : '📂 OneDrive / XLSX pronto'}</span>
-          <span class="nb-pill ${state.nbConfigured || state.nbCatalog ? 'ok' : 'warn'}">${state.nbCatalog ? `🔌 NetBox ${esc(state.nbCatalog.status?.version || 'conectado')}` : state.nbConfigured ? `🔌 NetBox (${esc(state.nbHost)})` : '🧪 Modo Simulação Offline'}</span>
+          <span class="nb-pill ok">📂 OneDrive / XLSX pronto (sem admin)</span>
+          <span class="nb-pill ${state.nbConfigured || state.nbCatalog ? 'ok' : 'warn'}">${state.nbCatalog ? `🔌 NetBox ${esc(state.nbCatalog.status?.version || 'conectado')} (${state.nbCatalog.sites?.length || 0} sites)` : state.nbConfigured ? `🔌 NetBox (${esc(state.nbHost)})` : '🧪 Modo Simulação Offline'}</span>
         </div>
       </header>
 
@@ -431,35 +434,27 @@
         <div class="card-head">
           <div>
             <h2>1. Origem das Planilhas (Controle de Estações)</h2>
-            <p class="muted small">Escolha a forma mais rápida: ler direto do SharePoint, apontar sua pasta sincronizada do OneDrive (zero ZIP!) ou arrastar arquivos.</p>
+            <p class="muted small">Aponte sua pasta sincronizada do OneDrive (zero ZIP e sem exigir permissão de admin no SharePoint) ou envie arquivos <code>.xlsx/.zip</code>.</p>
           </div>
           ${isDemo ? '<button type="button" class="btn primary tiny" data-nb-demo-sample>✨ Carregar POP Exemplo (Demo)</button>' : ''}
         </div>
 
-        <div class="nb-sources">
+        <div class="nb-sources" style="grid-template-columns:repeat(${state.spConfigured ? 3 : 2},minmax(0,1fr))">
           <div class="nb-source-card">
-            <strong>☁ SharePoint Direto (Graph API)</strong>
-            <p>${state.spConfigured ? 'Conectado à pasta Infraestrutura / Controle de Estações.' : 'Lista todas as planilhas da pasta automaticamente quando os Secrets MS_TENANT_ID / MS_CLIENT_ID / MS_CLIENT_SECRET estiverem na Cloudflare.'}</p>
-            <div class="btnrow">
-              <button type="button" class="btn tiny ${state.spConfigured ? 'primary' : ''}" data-nb-sp-list ${state.spBusy ? 'disabled' : ''}>${state.spBusy ? 'Listando…' : '🔄 Listar do SharePoint'}</button>
-              ${!isDemo ? `<a class="btn tiny" href="${esc(state.spFolderUrl)}" target="_blank" rel="noopener noreferrer">↗ Abrir pasta</a>` : ''}
-            </div>
-          </div>
-
-          <div class="nb-source-card">
-            <strong>📂 Pasta OneDrive Sincronizada (Zero ZIP)</strong>
-            <p>Clique e selecione a pasta <em>Controle de Estações</em> no seu OneDrive local — o navegador lê todos os <code>.xlsx</code> sem gerar ZIP.</p>
+            <strong>📂 Pasta OneDrive — Controle de Estações (Recomendado)</strong>
+            <p>No SharePoint, clique em <em>Sincronizar</em> uma única vez. Depois selecione a pasta local aqui e todas as planilhas <code>.xlsx</code> serão lidas direto, sem compactar em ZIP.</p>
             <div class="btnrow">
               <label class="btn tiny primary" style="cursor:pointer">
-                📂 Selecionar Pasta
+                📂 Selecionar Pasta OneDrive
                 <input type="file" id="nb-folder-input" webkitdirectory directory multiple style="display:none">
               </label>
+              ${!isDemo && state.spFolderUrl ? `<a class="btn tiny" href="${esc(state.spFolderUrl)}" target="_blank" rel="noopener noreferrer">↗ Abrir SharePoint</a>` : ''}
             </div>
           </div>
 
           <div class="nb-source-card">
-            <strong>📄 Planilha(s) .XLSX ou .ZIP</strong>
-            <p>Compatível com planilhas individuais de POP ou com o pacote <code>.zip</code> tradicional exportado do SharePoint.</p>
+            <strong>📄 Planilha(s) .XLSX ou Pacote .ZIP</strong>
+            <p>Envie uma ou várias planilhas individuais de POP (<code>.xlsx</code>) ou o pacote <code>.zip</code> baixado do SharePoint.</p>
             <div class="btnrow">
               <label class="btn tiny" style="cursor:pointer">
                 ⬆ Escolher .XLSX / .ZIP
@@ -467,6 +462,14 @@
               </label>
             </div>
           </div>
+
+          ${state.spConfigured ? `<div class="nb-source-card">
+            <strong>☁ SharePoint Direto (Graph API)</strong>
+            <p>Conectado diretamente à pasta Infraestrutura / Controle de Estações.</p>
+            <div class="btnrow">
+              <button type="button" class="btn tiny primary" data-nb-sp-list ${state.spBusy ? 'disabled' : ''}>${state.spBusy ? 'Listando…' : '🔄 Listar do SharePoint'}</button>
+            </div>
+          </div>` : ''}
         </div>
 
         ${state.spError ? `<p class="notice" role="alert">${esc(state.spError)}</p>` : ''}
