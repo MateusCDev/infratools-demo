@@ -551,3 +551,7 @@
   .ad-filters-grid { grid-template-columns: 1fr; }
   .ad-donut-wrap { grid-template-columns: 1fr; justify-items: center; }
 }
+
+.ad-crit-text { color: #b9142a; }
+.ad-warn-text { color: #9c5700; }
+.ad-stale-text { color: #4c3591; font-weight: 650; }

@@ -871,7 +871,7 @@ function renderFttx(){
           ${fttxStep(1,'fttx-project-heading','Lançamento de cabo e postes')}
           ${issues(1)}
           <p class="fttx-panel-description">Use as quantidades previstas no mapa ou importe um KML/KMZ do OZmap ou Google Earth.</p>
-          <label class="fttx-field fttx-project"><span>Nome do projeto</span><input maxlength="100" data-fttx-field="name" placeholder="Ex.: Expansão Curralinho" value="${esc(fttxDraft.name??'')}"></label>
+          <label class="fttx-field fttx-project"><span>Nome do projeto</span><input maxlength="100" data-fttx-field="name" placeholder="Ex.: Expansão POP Centro" value="${esc(fttxDraft.name??'')}"></label>
           <details class="fttx-options">
             <summary>Importar traçado KML / KMZ (OZmap ou Google Earth)</summary>
             <p class="small muted">Lê o arquivo localmente no navegador para estimar metragem por bitola, postes, CTOs e CEOs. Você pode revisar tudo depois.</p>

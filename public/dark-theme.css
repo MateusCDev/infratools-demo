@@ -396,3 +396,40 @@ html[data-theme="dark"] .ad-tab-count { background: #253348; color: #eaf1fb; }
 html[data-theme="dark"] .portal-brand img { filter: brightness(1.18) contrast(1.06); }
 html[data-theme="dark"] .inspection-kpi meter,
 html[data-theme="dark"] .inspection-kpi meter::-webkit-meter-bar { background: #22352c; }
+
+/* Preservação de bordas de destaque, contraste alto e polimento visual no Modo Escuro */
+html[data-theme="dark"] .overview-gov-bar,
+html[data-theme="dark"] .overview-guide-card,
+html[data-theme="dark"] .subtle { border-inline-start-color: #e0354b; }
+html[data-theme="dark"] .v22-note { border-left-color: #60a5fa; }
+html[data-theme="dark"] .ad-kpi.kpi-ok { border-top: 3px solid #22c55e; }
+html[data-theme="dark"] .ad-kpi.kpi-warn { border-top: 3px solid #f59e0b; }
+html[data-theme="dark"] .ad-kpi.kpi-crit { border-top: 3px solid #ef4444; }
+html[data-theme="dark"] .ad-kpi.kpi-stale { border-top: 3px solid #a855f7; }
+html[data-theme="dark"] .ad-kpi.kpi-infra { border-top: 3px solid #3b82f6; }
+html[data-theme="dark"] .schedule-stat.schedule-green { border-left-color: #22c55e; }
+html[data-theme="dark"] .schedule-stat.schedule-yellow { border-left-color: #f59e0b; }
+html[data-theme="dark"] .schedule-stat.schedule-red { border-left-color: #ef4444; }
+html[data-theme="dark"] .schedule-stat.schedule-gray { border-left-color: #64748b; }
+html[data-theme="dark"] .home-hero .btn { background: #c81e34; color: #fff; border-color: #c81e34; }
+html[data-theme="dark"] .home-hero .btn:hover { background: #e02941; border-color: #e02941; }
+html[data-theme="dark"] .login-key-wrap .login-key-toggle {
+  background: #1f2d42;
+  color: #eaf1fb;
+  border-color: #354966;
+}
+html[data-theme="dark"] .login-key-wrap .login-key-toggle:hover {
+  background: #283a54;
+  border-color: #4b6589;
+  color: #fff;
+}
+html[data-theme="dark"] .ad-stale-badge,
+html[data-theme="dark"] .ad-stale-tag,
+html[data-theme="dark"] .ad-pill-stale { background: #2c1f4a; color: #e2c6ff; }
+html[data-theme="dark"] .ad-pop-crit,
+html[data-theme="dark"] .ad-crit-text,
+html[data-theme="dark"] .ad-risk-crit { color: #fda4af !important; }
+html[data-theme="dark"] .otdr-dropzone strong { color: #f2f6fc; }
+html[data-theme="dark"] .otdr-dropzone .muted { color: #a9b8cc; }
+html[data-theme="dark"] .ad-warn-text { color: #fcd34d !important; }
+html[data-theme="dark"] .ad-stale-text { color: #d8b4fe !important; }

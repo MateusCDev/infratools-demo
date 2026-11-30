@@ -239,6 +239,9 @@
     } else if (showFttx && !fttxPane.hasChildNodes()) {
       mountFttx(fttxPane);
     }
+    if (showOtdr && typeof mountOtdrModule === 'function') {
+      mountOtdrModule();
+    }
     if (showFibra && !fibraFrame) {
       fibraFrame = document.createElement('iframe');
       fibraFrame.className = 'portal-fibra-frame';

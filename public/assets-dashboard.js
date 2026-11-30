@@ -342,8 +342,8 @@ function adRenderPopRanking(ranking, activeStation) {
     const warnW = (r.warn / maxTotal) * 100;
     const okW = (r.ok / maxTotal) * 100;
     const badges = [
-      r.crit ? `<strong style="color:#b9142a">${r.crit} crít.</strong>` : '',
-      r.warn ? `<strong style="color:#9c5700">${r.warn} aten.</strong>` : '',
+      r.crit ? `<strong class="ad-crit-text">${r.crit} crít.</strong>` : '',
+      r.warn ? `<strong class="ad-warn-text">${r.warn} aten.</strong>` : '',
       `${r.total} total`
     ].filter(Boolean).join(' · ');
     return `<button type="button" class="ad-bar-row ${activeStation === r.station ? 'is-active' : ''}" data-ad-filter-station="${esc(r.station)}">
@@ -435,7 +435,7 @@ function adRenderTableSection(metrics) {
     const totalTech = Math.max(1, metrics.batteries.length);
     const techBar = metrics.batteries.length ? `<div class="ad-tech-bar">
       <div class="ad-bar-meta"><strong>Tecnologia dos bancos (${metrics.batteries.length})</strong>
-        <span class="small muted">Lítio LiFePO4: <strong>${metrics.batteryTech.litio}</strong> · VRLA/Chumbo: <strong>${metrics.batteryTech.vrla}</strong>${metrics.batteryTech.other ? ` · Outros: ${metrics.batteryTech.other}` : ''} · Alertas: <strong style="color:#b9142a">${metrics.batteryAlerts}</strong></span>
+        <span class="small muted">Lítio LiFePO4: <strong>${metrics.batteryTech.litio}</strong> · VRLA/Chumbo: <strong>${metrics.batteryTech.vrla}</strong>${metrics.batteryTech.other ? ` · Outros: ${metrics.batteryTech.other}` : ''} · Alertas: <strong class="ad-crit-text">${metrics.batteryAlerts}</strong></span>
       </div>
       <div class="ad-tech-track">
         <span class="ad-tech-litio" style="width:${(metrics.batteryTech.litio / totalTech * 100).toFixed(1)}%"></span>
@@ -532,7 +532,7 @@ function adRenderTableSection(metrics) {
       <td class="ad-mono">${esc(item.serial || '—')}</td>
       <td class="ad-mono">${esc(item.assetTag || '—')}</td>
       <td>${adPill(item.statusNorm)}</td>
-      <td class="small">${esc(item.lastInspection || '—')}${item.stale ? '<div style="color:#4c3591;font-weight:650">&gt; 90 dias</div>' : ''}</td>
+      <td class="small">${esc(item.lastInspection || '—')}${item.stale ? '<div class="ad-stale-text">&gt; 90 dias</div>' : ''}</td>
     </tr>`).join('')}</tbody></table></div>
     <div class="ad-footer-bar">
       <span>Exibindo <strong>${shown.length}</strong> de <strong>${sorted.length}</strong> ativos (clique em uma linha para abrir detalhes).</span>
@@ -645,7 +645,7 @@ function renderAssetsDashboard() {
       <div class="ad-filters-grid">
         <label class="ad-filter-field">
           <span>Buscar por nº de série, patrimônio, modelo ou POP</span>
-          <input id="ad-search-input" type="search" placeholder="Ex.: SN1234, PAT-0042, Huawei, OLT, Curralinho…" value="${esc(assetDashState.search)}">
+          <input id="ad-search-input" type="search" placeholder="Ex.: SN1234, PAT-0042, Huawei, OLT, POP Centro…" value="${esc(assetDashState.search)}">
         </label>
         <label class="ad-filter-field">
           <span>POP / Estação</span>
@@ -802,7 +802,7 @@ async function buildAssetsWorkbook(metrics, filters) {
       });
   const { Workbook } = await loader();
   const book = new Workbook();
-  book.creator = 'InfraTools · Telecom Ops Suite';
+  book.creator = 'InfraTools';
   const safeCell = v => {
     const s = String(v ?? '');
     return /^[\s]*[=+\-@]/.test(s) ? "'" + s : s;

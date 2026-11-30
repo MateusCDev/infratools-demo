@@ -1,4 +1,4 @@
-/* Módulo OTDR + OZmap — InfraTools */
+/* Módulo OTDR + OZmap — InfratoolsVoanet */
 .otdr-shell{max-width:1280px;margin:0 auto;padding:22px 20px 44px}
 .otdr-hero{background:linear-gradient(118deg,#132e4d,#1b4d7c 58%,#9c0018);color:#fff;border-radius:18px;padding:24px 26px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
 .otdr-hero h1{margin:4px 0 6px;font-size:clamp(22px,3vw,30px);color:#fff}
@@ -8,10 +8,11 @@
 .otdr-status-pill.ok{background:#12835638;border-color:#4ae29d66}
 .otdr-status-pill.warn{background:#ac701644;border-color:#ffcf6666}
 .otdr-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
-.otdr-dropzone{border:2px dashed #c4d0df;border-radius:14px;padding:22px 18px;text-align:center;background:#f8fafd;cursor:pointer;transition:border-color .15s,background .15s}
+.otdr-dropzone{display:block;position:relative;width:100%;border:2px dashed #c4d0df;border-radius:14px;padding:22px 18px;text-align:center;background:#f8fafd;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
 .otdr-dropzone:hover,.otdr-dropzone.dragover{border-color:var(--red);background:#fff5f6}
 .otdr-dropzone input[type="file"]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-.otdr-dropzone strong{display:block;font-size:15px;margin:6px 0 4px}
+.otdr-dropzone strong{display:block;font-size:15px;margin:6px 0 4px;color:var(--ink)}
+.otdr-dropzone .muted{display:block;color:var(--muted)}
 .otdr-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .otdr-presets button{border:1px solid #d4dde8;background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;color:#39485c}
 .otdr-presets button.active{background:#fff0f2;border-color:#e89aa5;color:var(--red-d)}
@@ -55,7 +56,9 @@
 @media(max-width:600px){.otdr-shell{padding:14px 12px 32px}.otdr-map-box{height:300px}}
 
 /* Dark Mode do módulo OTDR + OZmap */
-[data-theme="dark"] .otdr-dropzone{background:#121b27;border-color:#2e4159;color:#e5ecf5}
+[data-theme="dark"] .otdr-dropzone{background:#121b27;border-color:#2e4159;color:#eef3fa}
+[data-theme="dark"] .otdr-dropzone strong{color:#f2f6fc}
+[data-theme="dark"] .otdr-dropzone .muted{color:#a9b8cc}
 [data-theme="dark"] .otdr-dropzone:hover,[data-theme="dark"] .otdr-dropzone.dragover{background:#1d1520;border-color:#ff5b6f}
 [data-theme="dark"] .otdr-presets button{background:#15202e;border-color:#2d3f55;color:#cbd6e4}
 [data-theme="dark"] .otdr-presets button.active{background:#3a1922;border-color:#b93b4d;color:#ffb8c1}

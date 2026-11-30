@@ -622,8 +622,8 @@
               <div class="field">
                 <label for="otdr-oz-search">Buscar POP, Caixa (CEO/CTO) ou Cabo</label>
                 <div style="display:flex;gap:6px">
-                  <input id="otdr-oz-search" type="search" value="${escHtml(state.searchQuery)}" placeholder="Ex.: POP-UR, CEO-001, FEEDER">
-                  <button type="button" class="btn tiny primary" data-otdr-search ${state.searchBusy || !state.proxyOnline ? 'disabled' : ''}>${state.searchBusy ? '…' : 'Buscar'}</button>
+                  <input id="otdr-oz-search" type="search" value="${escHtml(state.searchQuery)}" placeholder="POP, CEO, CTO ou cabo">
+                  <button type="button" class="btn tiny" data-otdr-search ${state.searchBusy || !state.proxyOnline ? 'disabled' : ''}>${state.searchBusy ? '…' : 'Buscar'}</button>
                 </div>
               </div>
             </div>
@@ -669,7 +669,7 @@
 
           ${state.traceError ? `<p class="notice" role="alert" style="margin-top:12px">${escHtml(state.traceError)}</p>` : ''}
           <div class="btnrow" style="margin-top:14px">
-            <button type="button" class="btn primary" data-otdr-trace ${state.traceBusy ? 'disabled' : ''}>${state.traceBusy ? 'Rastreando rota óptica…' : '📍 Localizar rompimento / evento'}</button>
+            <button type="button" class="btn primary" data-otdr-trace ${state.traceBusy ? 'disabled' : ''}>${state.traceBusy ? 'Rastreando rota óptica…' : 'Localizar rompimento / evento'}</button>
           </div>
         </section>
       </div>

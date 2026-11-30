@@ -540,9 +540,13 @@
     }
 
     if (action === 'assetIssues' || action === 'inspectionAssets') {
+      const insp = st.inspections.find(i => i.id === payload.inspectionId);
+      const demoIssues = insp?.assets?.pending > 0 ? [
+        { tab: 'Retificadores', detail: 'Patrimônio informado em campo diverge do cadastro central na estação ' + insp.station + ' — conferir etiqueta.' }
+      ] : [];
       return {
         ok: true,
-        issues: [],
+        issues: demoIssues,
         items: st.assets.filter(a => !payload.stationCode || a.stationCode === payload.stationCode)
       };
     }
