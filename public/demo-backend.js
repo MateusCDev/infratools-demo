@@ -747,12 +747,96 @@
     return { ok: false, error: 'Rota OTDR demo não encontrada.' };
   }
 
+
+  function handleSharepointDemo(urlStr) {
+    const u = new URL(urlStr, 'https://demo.local');
+    const route = u.pathname.replace(/^.*\/api\/sharepoint\/?/, '');
+    if (route === 'health') {
+      return { ok: true, service: 'infratools-sharepoint-demo', configured: true, folderPath: 'Infraestrutura/Controle de Estações (Demo)', folderUrl: '' };
+    }
+    if (route === 'files') {
+      return {
+        ok: true,
+        total: 1,
+        folderPath: 'Infraestrutura/Controle de Estações (Demo)',
+        files: [
+          { id: 'demo-sp01', driveId: 'demo', name: 'Controle_Estacoes_POP_Centro_Demo.xlsx', path: 'POP Centro Metropolitano/Controle_Estacoes_POP_Centro_Demo.xlsx', size: 64512, lastModified: new Date().toISOString() }
+        ]
+      };
+    }
+    return { ok: false, error: 'Use o botão Carregar POP Exemplo (Demo) ou envie qualquer planilha .xlsx local para testar o parser real.' };
+  }
+
+  function handleNetboxDemo(urlStr, init) {
+    const u = new URL(urlStr, 'https://demo.local');
+    const route = u.pathname.replace(/^.*\/api\/netbox\/?/, '');
+    if (route === 'health') {
+      return { ok: true, service: 'infratools-netbox-demo', configured: true, host: 'netbox-demo.local' };
+    }
+    if (route === 'catalog') {
+      return {
+        ok: true,
+        status: { version: '4.1.6-demo' },
+        sites: [
+          { id: 101, name: 'POP Centro Metropolitano', slug: 'pop-centro-metropolitano', status: 'active' },
+          { id: 102, name: 'POP Zona Sul', slug: 'pop-zona-sul', status: 'active' }
+        ],
+        roles: [
+          { id: 1, name: 'DIO', slug: 'dio' },
+          { id: 2, name: 'OLT', slug: 'olt' },
+          { id: 3, name: 'Switch', slug: 'switch' },
+          { id: 4, name: 'Roteador', slug: 'roteador' },
+          { id: 5, name: 'DWDM', slug: 'dwdm' }
+        ],
+        device_types: [
+          { id: 10, model: 'DIO 48FO', manufacturer: 'Genérico' },
+          { id: 20, model: 'DM4610 8GPON', manufacturer: 'Datacom' },
+          { id: 30, model: 'DM4770 16CX', manufacturer: 'Datacom' },
+          { id: 40, model: 'MX-204', manufacturer: 'Juniper' }
+        ]
+      };
+    }
+    if (route === 'site-inventory') {
+      return {
+        ok: true,
+        siteId: Number(u.searchParams.get('siteId')) || 101,
+        devices: [
+          { id: 501, name: 'OLT DM4610-01', model: 'DM4610 8GPON', manufacturer: 'Datacom', role: 'OLT', status: 'active' },
+          { id: 502, name: 'NOBREAK-01 (Legado)', model: 'UPS 3kVA', manufacturer: 'Genérico', role: 'Energia', status: 'active' }
+        ],
+        counts: { devices: 2, interfaces: 24, frontPorts: 48, rearPorts: 48, cables: 6 },
+        cables: []
+      };
+    }
+    if (route === 'apply-copy') {
+      let body = {};
+      try { body = JSON.parse(init?.body || '{}'); } catch (_) {}
+      const runId = Math.random().toString(16).slice(2, 10);
+      return {
+        ok: true,
+        runId,
+        site: { id: 999, name: 'POP-' + String(body.popName || 'DEMO').toUpperCase() + ' [MIGRACAO ' + runId + ']', url: '' },
+        createdDevices: (body.devices || []).map((d, i) => ({ id: 900 + i, name: d.name })),
+        skipped: []
+      };
+    }
+    return { ok: false, error: 'Rota NetBox demo não encontrada.' };
+  }
+
   if (typeof global.fetch === 'function') {
     const nativeFetch = global.fetch.bind(global);
     global.fetch = async function demoFetch(resource, init) {
       const url = typeof resource === 'string' ? resource : resource?.url || '';
       if (url.includes('/api/ozmap/')) {
         const result = handleOzmapDemo(url, init);
+        return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      if (url.includes('/api/sharepoint/')) {
+        const result = handleSharepointDemo(url);
+        return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
+      if (url.includes('/api/netbox/')) {
+        const result = handleNetboxDemo(url, init);
         return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
       }
       if (url === PORTAL_ENDPOINT || url === FLEET_ENDPOINT) {

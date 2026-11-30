@@ -24,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,-ap
 .v22-bat{border:1px solid #dce5ef;border-left:4px solid #4f87be;padding:11px;border-radius:9px;margin:9px 0;background:#fff}
 .v22-small{font-size:12px;color:#52657b}
 .v22-alert{border-color:#efc77b;background:#fff9ec}
-</style><script>(function(){try{var t=localStorage.getItem('voanet_theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script><link rel="stylesheet" href="./portal.css?v=__BUILD_ID__"><link rel="stylesheet" href="./inspection-layout.css?v=__BUILD_ID__"><link rel="stylesheet" href="./fttx-layout.css?v=__BUILD_ID__"><link rel="stylesheet" href="./assets-dashboard.css?v=__BUILD_ID__"><link rel="stylesheet" href="./otdr.css?v=__BUILD_ID__"><link rel="stylesheet" href="./viability.css?v=__BUILD_ID__"><link rel="stylesheet" href="./dark-theme.css?v=__BUILD_ID__"><link rel="icon" type="image/svg+xml" href="./icon.svg?v=__BUILD_ID__"></head>
+</style><script>(function(){try{var t=localStorage.getItem('voanet_theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script><link rel="stylesheet" href="./portal.css?v=__BUILD_ID__"><link rel="stylesheet" href="./inspection-layout.css?v=__BUILD_ID__"><link rel="stylesheet" href="./fttx-layout.css?v=__BUILD_ID__"><link rel="stylesheet" href="./assets-dashboard.css?v=__BUILD_ID__"><link rel="stylesheet" href="./otdr.css?v=__BUILD_ID__"><link rel="stylesheet" href="./viability.css?v=__BUILD_ID__"><link rel="stylesheet" href="./netbox-etl.css?v=__BUILD_ID__"><link rel="stylesheet" href="./dark-theme.css?v=__BUILD_ID__"><link rel="icon" type="image/svg+xml" href="./icon.svg?v=__BUILD_ID__"></head>
 <body class="portal-inspections">
 <a class="portal-skip-link" href="#main-content">Pular para o conteúdo principal</a>
 <header class="portal-header">
@@ -38,9 +38,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,-ap
       <a href="./?modulo=fttx" data-module="fttx" hidden>FTTx</a>
       <a href="./?modulo=otdr" data-module="otdr" hidden>OTDR + OZmap</a>
       <a href="./?modulo=viabilidade" data-module="viabilidade" hidden>Viabilidade FTTH</a>
+      <a href="./?modulo=netbox" data-module="netbox" hidden>ETL NetBox</a>
       <a href="./?modulo=fibra" data-module="fibra" hidden>Fibra Import</a>
     </nav>
-    <div class="portal-actions"><span id="save" role="status">Dados neste dispositivo</span><button class="btn tiny" type="button" id="goHome">Estações</button><button id="portal-order-btn" class="btn tiny" type="button" aria-label="Organizar ordem do menu" title="Organizar ordem dos módulos no menu" hidden>⇄ Menu</button><button id="portal-help-btn" class="btn tiny" type="button" aria-label="Abrir guia rápido e governança" title="Guia rápido e atalhos (?)">? Ajuda</button><button id="portal-theme-toggle" class="btn tiny" type="button" aria-label="Alternar tema claro e escuro">☾ Tema</button><button id="portal-signout" class="btn tiny" type="button" hidden>Sair do portal</button></div>
+    <div class="portal-actions"><span id="save" role="status">Dados neste dispositivo</span><button class="btn tiny" type="button" id="goHome">Estações</button><button id="portal-cmd-btn" class="btn tiny portal-cmd-trigger" type="button" aria-label="Busca rápida e navegação (Ctrl+K)" title="Busca rápida de módulos e ações (Ctrl+K)" hidden>⌕ Buscar <kbd>Ctrl+K</kbd></button><button id="portal-order-btn" class="btn tiny" type="button" aria-label="Organizar ordem do menu" title="Organizar ordem dos módulos no menu" hidden>⇄ Menu</button><button id="portal-help-btn" class="btn tiny" type="button" aria-label="Abrir guia rápido e governança" title="Guia rápido e atalhos (?)">? Ajuda</button><button id="portal-theme-toggle" class="btn tiny" type="button" aria-label="Alternar tema claro e escuro">☾ Tema</button><button id="portal-signout" class="btn tiny" type="button" hidden>Sair do portal</button></div>
   </div>
 </header>
 <div id="portal-update-banner" class="portal-update-banner" role="status" hidden>
@@ -49,6 +50,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,-ap
 </div>
 <dialog id="portal-help-dialog" class="portal-help-dialog" aria-labelledby="portal-help-title"></dialog>
 <dialog id="portal-order-dialog" class="portal-help-dialog" aria-labelledby="portal-order-title"></dialog>
+<dialog id="portal-cmd-dialog" class="portal-cmd-dialog" aria-labelledby="portal-cmd-title"></dialog>
 <div id="main-content" tabindex="-1"></div>
 <div id="app"></div>
 <main id="portal-overview" aria-labelledby="overview-title" hidden></main>
@@ -59,6 +61,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,-ap
 <section id="portal-fttx-pane" aria-label="Levantamento FTTx" hidden></section>
 <section id="portal-otdr-pane" aria-label="OTDR + OZmap" hidden></section>
 <section id="portal-viability-pane" aria-label="Viabilidade FTTH" hidden></section>
+<section id="portal-netbox-pane" aria-label="ETL NetBox" hidden></section>
 <section id="portal-fibra-pane" aria-label="Fibra Import" hidden></section>
 <script src="./config.js?v=__BUILD_ID__"></script>
 <script src="./demo-backend.js?v=__BUILD_ID__"></script>
@@ -74,6 +77,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,-ap
 <script src="./otdr-parser.js?v=__BUILD_ID__"></script>
 <script src="./otdr.js?v=__BUILD_ID__"></script>
 <script src="./viability.js?v=__BUILD_ID__"></script>
+<script src="./netbox-etl-engine.js?v=__BUILD_ID__"></script>
+<script src="./netbox-etl.js?v=__BUILD_ID__"></script>
 
 
 <script>

@@ -56,7 +56,14 @@
     saveFormOpen: false,
     incidents: [],
     incFilterQuery: '',
-    incFilterCause: ''
+    incFilterCause: '',
+    // Análise em Lote (Pastas de PDFs / múltiplos .SOR / .ZIP)
+    batchItems: [],
+    batchBusy: false,
+    batchProgress: '',
+    batchFilter: 'all', // 'all' | 'break' | 'warn' | 'ok'
+    batchQuery: '',
+    activeBatchId: ''
   };
 
   let searchTimer = null;
@@ -295,38 +302,248 @@
     render();
   }
 
-  async function handleOtdrFile(file) {
-    if (!file) return;
-    state.parseError = '';
-    try {
-      const name = file.name || 'otdr';
-      const lower = name.toLowerCase();
-      const buf = await file.arrayBuffer();
-      let parsed;
-      if (lower.endsWith('.sor')) {
-        parsed = window.OTDR_ENGINE.parseSorBuffer(buf, name);
-      } else if (lower.endsWith('.pdf')) {
-        const text = await window.OTDR_ENGINE.extractPdfTextBrowser(buf);
-        parsed = window.OTDR_ENGINE.parseOtdrPdfText(text, name);
-      } else {
-        const text = new TextDecoder('utf-8').decode(buf);
-        parsed = window.OTDR_ENGINE.parseOtdrPdfText(text, name);
-      }
-      parsed = window.OTDR_ENGINE.finalizeParsedOtdr(parsed, {
-        maxSpliceDb: state.maxSpliceDb,
-        maxConnectorDb: state.maxConnectorDb
+  const OTDR_EXT_RX = /\.(sor|pdf|txt|csv)$/i;
+
+  async function extractZipEntries(buffer, matchRx = OTDR_EXT_RX) {
+    const bytes = new Uint8Array(buffer);
+    const dv = new DataView(buffer);
+    // Localiza End of Central Directory (EOCD 0x06054b50) — suporta ZIPs com Data Descriptor do Windows/SharePoint
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return [];
+    const totalEntries = dv.getUint16(eocd + 10, true);
+    let cdPos = dv.getUint32(eocd + 16, true);
+    const out = [];
+    for (let idx = 0; idx < totalEntries && cdPos + 46 <= bytes.length; idx++) {
+      if (dv.getUint32(cdPos, true) !== 0x02014b50) break;
+      const method = dv.getUint16(cdPos + 10, true);
+      const compSize = dv.getUint32(cdPos + 20, true);
+      const nameLen = dv.getUint16(cdPos + 28, true);
+      const extraLen = dv.getUint16(cdPos + 30, true);
+      const commentLen = dv.getUint16(cdPos + 32, true);
+      const localOffset = dv.getUint32(cdPos + 42, true);
+      const fullName = new TextDecoder('utf-8').decode(bytes.slice(cdPos + 46, cdPos + 46 + nameLen));
+      cdPos += 46 + nameLen + extraLen + commentLen;
+      const baseName = fullName.split('/').pop() || '';
+      if (!baseName || baseName.startsWith('~$') || fullName.includes('__MACOSX/')) continue;
+      if (!matchRx.test(baseName)) continue;
+      if (localOffset + 30 > bytes.length || dv.getUint32(localOffset, true) !== 0x04034b50) continue;
+      const lNameLen = dv.getUint16(localOffset + 26, true);
+      const lExtraLen = dv.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const slice = bytes.slice(dataStart, dataStart + compSize);
+      try {
+        let ab;
+        if (method === 0) {
+          ab = slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength);
+        } else if (method === 8 && typeof DecompressionStream === 'function') {
+          const ds = new DecompressionStream('deflate-raw');
+          const w = ds.writable.getWriter();
+          w.write(slice);
+          w.close();
+          ab = await new Response(ds.readable).arrayBuffer();
+        } else {
+          continue;
+        }
+        out.push({ name: baseName, folderPath: fullName, buffer: ab });
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  async function readEntryRecursively(entry, prefix = '') {
+    if (!entry) return [];
+    if (entry.isFile) {
+      return new Promise(resolve => {
+        entry.file(f => resolve([{ file: f, folderPath: prefix + f.name }]), () => resolve([]));
       });
-      if (!parsed.events.length) {
-        state.parseError = 'Arquivo lido, mas nenhum evento numérico foi encontrado automaticamente. Informe a distância manualmente no campo ao lado.';
-        state.parsed = parsed;
+    }
+    if (entry.isDirectory) {
+      const reader = entry.createReader();
+      const all = [];
+      const readBatch = () => new Promise(resolve => reader.readEntries(resolve, () => resolve([])));
+      let batch;
+      while ((batch = await readBatch()).length > 0) {
+        for (const child of batch) {
+          all.push(...await readEntryRecursively(child, prefix + entry.name + '/'));
+        }
+      }
+      return all;
+    }
+    return [];
+  }
+
+  async function collectDroppedItems(dataTransfer) {
+    const items = Array.from(dataTransfer?.items || []);
+    if (items.length && typeof items[0].webkitGetAsEntry === 'function') {
+      const collected = [];
+      for (const item of items) {
+        const entry = item.webkitGetAsEntry();
+        if (entry) collected.push(...await readEntryRecursively(entry));
+      }
+      if (collected.length) return collected;
+    }
+    return Array.from(dataTransfer?.files || []).map(f => ({ file: f, folderPath: f.webkitRelativePath || f.name }));
+  }
+
+  async function parseOtdrBufferEntry(name, buf) {
+    const lower = String(name || '').toLowerCase();
+    let parsed;
+    if (lower.endsWith('.sor')) {
+      parsed = window.OTDR_ENGINE.parseSorBuffer(buf, name);
+    } else if (lower.endsWith('.pdf')) {
+      const text = await window.OTDR_ENGINE.extractPdfTextBrowser(buf);
+      parsed = window.OTDR_ENGINE.parseOtdrPdfText(text, name);
+    } else {
+      const text = new TextDecoder('utf-8').decode(buf);
+      parsed = window.OTDR_ENGINE.parseOtdrPdfText(text, name);
+    }
+    return window.OTDR_ENGINE.finalizeParsedOtdr(parsed, {
+      maxSpliceDb: state.maxSpliceDb,
+      maxConnectorDb: state.maxConnectorDb
+    });
+  }
+
+  async function handleOtdrInputList(rawEntries) {
+    const list = Array.isArray(rawEntries) ? rawEntries : [];
+    if (!list.length) return;
+    state.parseError = '';
+    state.batchBusy = true;
+    state.batchProgress = 'Preparando arquivos…';
+    render();
+    try {
+      const expanded = [];
+      for (const item of list) {
+        const f = item.file || item;
+        const name = f.name || item.name || 'otdr';
+        const folderPath = item.folderPath || f.webkitRelativePath || name;
+        if (name.startsWith('~$') || folderPath.includes('__MACOSX/')) continue;
+        if (/\.zip$/i.test(name)) {
+          const buf = await f.arrayBuffer();
+          const inside = await extractZipEntries(buf, OTDR_EXT_RX);
+          for (const z of inside) expanded.push({ name: z.name, folderPath: `${name}/${z.folderPath}`, buffer: z.buffer });
+        } else if (OTDR_EXT_RX.test(name)) {
+          expanded.push({ name, folderPath, file: f });
+        }
+      }
+      if (!expanded.length) {
+        state.batchBusy = false;
+        state.batchProgress = '';
+        state.parseError = 'Nenhum arquivo .PDF, .SOR, .TXT ou .CSV válido encontrado na seleção/pasta.';
         render();
         return;
       }
-      applyParsedOtdr(parsed);
+
+      // 1 arquivo único → comportamento direto imediato
+      if (expanded.length === 1) {
+        state.batchItems = [];
+        state.activeBatchId = '';
+        const one = expanded[0];
+        const buf = one.buffer || await one.file.arrayBuffer();
+        const parsed = await parseOtdrBufferEntry(one.name, buf);
+        state.batchBusy = false;
+        state.batchProgress = '';
+        if (!parsed.events.length) {
+          state.parseError = 'Arquivo lido, mas nenhum evento numérico foi encontrado automaticamente. Informe a distância manualmente no campo ao lado.';
+          state.parsed = parsed;
+          render();
+          return;
+        }
+        applyParsedOtdr(parsed);
+        return;
+      }
+
+      // Lote (pasta com vários PDFs / múltiplos .SOR / .ZIP)
+      const results = [];
+      for (let i = 0; i < expanded.length; i++) {
+        const entry = expanded[i];
+        state.batchProgress = `Analisando ${i + 1} de ${expanded.length}: ${entry.name}`;
+        if (i === 0 || i % 3 === 0) render();
+        try {
+          const buf = entry.buffer || await entry.file.arrayBuffer();
+          const parsed = await parseOtdrBufferEntry(entry.name, buf);
+          const primary = parsed.summary?.primaryEvent || null;
+          let status = 'ok';
+          if (!parsed.events.length) status = 'empty';
+          else if (parsed.summary?.breakCount > 0 || primary?.severity === 'break') status = 'break';
+          else if (parsed.summary?.highAttenuationCount > 0 || primary?.severity === 'warn') status = 'warn';
+          results.push({
+            id: 'B-' + (i + 1) + '-' + Date.now().toString(36),
+            name: entry.name,
+            folderPath: entry.folderPath,
+            parsed,
+            status,
+            primaryEvent: primary,
+            error: ''
+          });
+        } catch (err) {
+          results.push({
+            id: 'B-' + (i + 1) + '-' + Date.now().toString(36),
+            name: entry.name,
+            folderPath: entry.folderPath,
+            parsed: null,
+            status: 'error',
+            primaryEvent: null,
+            error: err?.message || 'Erro de leitura'
+          });
+        }
+      }
+      const rank = { break: 0, warn: 1, ok: 2, empty: 3, error: 4 };
+      results.sort((a, b) => (rank[a.status] - rank[b.status]) || a.name.localeCompare(b.name, 'pt-BR', { numeric: true }));
+      state.batchItems = results;
+      state.batchFilter = 'all';
+      state.batchQuery = '';
+      state.batchBusy = false;
+      state.batchProgress = '';
+      // Seleciona automaticamente o primeiro arquivo com evento (priorizando rompimento / alerta)
+      const firstValid = results.find(r => r.parsed?.events?.length) || results[0];
+      if (firstValid?.parsed) {
+        state.activeBatchId = firstValid.id;
+        applyParsedOtdr(firstValid.parsed);
+      } else {
+        render();
+      }
     } catch (err) {
-      state.parseError = 'Não foi possível ler o arquivo OTDR: ' + err.message;
+      state.batchBusy = false;
+      state.batchProgress = '';
+      state.parseError = 'Não foi possível ler os arquivos OTDR: ' + err.message;
       render();
     }
+  }
+
+  async function handleOtdrFile(file) {
+    if (!file) return;
+    return handleOtdrInputList([{ file, folderPath: file.webkitRelativePath || file.name }]);
+  }
+
+  function exportBatchCsv(items) {
+    const safe = v => {
+      const s = String(v ?? '');
+      return '"' + (/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""') + '"';
+    };
+    const header = ['Status', 'Arquivo', 'Caminho', 'Cabo/Etiqueta', 'Fibra', 'λ (nm)', 'IOR', 'Eventos', 'Evento Principal (m)', 'Perda (dB)', 'Diagnóstico'];
+    const label = { break: 'Rompimento', warn: 'Atenuação alta', ok: 'OK', empty: 'Sem eventos', error: 'Erro' };
+    const lines = [header.join(';')];
+    for (const it of items) {
+      const m = it.parsed?.meta || {};
+      const ev = it.primaryEvent;
+      lines.push([
+        label[it.status] || it.status, it.name, it.folderPath,
+        m.cableId || '', m.fiberId || '', m.wavelengthNm || '', m.ior || '',
+        it.parsed?.events?.length ?? 0,
+        ev ? ev.distanceMeters : '', ev?.lossDb ?? '',
+        it.error || ev?.diagnosis || 'Sem anomalias'
+      ].map(safe).join(';'));
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `lote-otdr-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a);
+    a.click();
+    a.remove();
   }
 
   async function readKmzAsKml(buffer) {
@@ -765,15 +982,23 @@
       <div class="otdr-grid-2">
         <section class="card">
           <div class="card-head">
-            <div><h2>1. Arquivo OTDR ou Distância</h2><p class="muted small">Leitura local instantânea no navegador (funciona offline em campo).</p></div>
-            ${p ? '<button type="button" class="btn tiny" data-otdr-clear>Limpar</button>' : ''}
+            <div><h2>1. Arquivo, Pasta de PDFs ou Distância</h2><p class="muted small">Aceita arquivo único, pasta inteira de PDFs/SOR ou pacote .ZIP (100% no navegador).</p></div>
+            ${p || state.batchItems.length ? '<button type="button" class="btn tiny" data-otdr-clear>Limpar</button>' : ''}
           </div>
           <label class="otdr-dropzone" id="otdr-dropzone">
-            <input type="file" id="otdr-file-input" accept=".sor,.pdf,.txt,.csv">
+            <input type="file" id="otdr-file-input" accept=".sor,.pdf,.txt,.csv,.zip" multiple>
             <div style="font-size:26px" aria-hidden="true">📡</div>
-            <strong>Clique ou arraste o arquivo do OTDR (.SOR ou .PDF)</strong>
-            <span class="small muted">Compatível com Telcordia SR-4731 (.SOR) e relatórios PDF VIAVI, Yokogawa AQ1000 e 1625 nm</span>
+            <strong>Clique ou arraste arquivo(s), pasta de PDFs ou .ZIP</strong>
+            <span class="small muted">Telcordia SR-4731 (.SOR), PDFs VIAVI / Yokogawa AQ1000 / 1625 nm em lote ou individual</span>
           </label>
+          <div class="btnrow" style="margin-top:10px;align-items:center">
+            <label class="btn tiny" style="cursor:pointer">
+              📁 Selecionar Pasta de PDFs / SOR
+              <input type="file" id="otdr-folder-input" webkitdirectory directory multiple style="display:none">
+            </label>
+            ${state.batchBusy ? `<span class="small muted">${escHtml(state.batchProgress || 'Analisando arquivos…')}</span>` : ''}
+            ${!state.batchBusy && state.batchItems.length ? `<span class="tag green">${state.batchItems.length} arquivo(s) no lote</span>` : ''}
+          </div>
           ${state.parseError ? `<p class="notice" role="alert">${escHtml(state.parseError)}</p>` : ''}
 
           <div class="grid" style="margin-top:14px">
@@ -918,6 +1143,69 @@
         </section>
       </div>
 
+      ${state.batchItems.length ? (() => {
+        const items = state.batchItems;
+        const breaks = items.filter(x => x.status === 'break').length;
+        const warns = items.filter(x => x.status === 'warn').length;
+        const oks = items.filter(x => x.status === 'ok').length;
+        const bq = state.batchQuery.trim().toLowerCase();
+        const filteredBatch = items.filter(x => {
+          if (state.batchFilter !== 'all' && x.status !== state.batchFilter) return false;
+          if (!bq) return true;
+          const m = x.parsed?.meta || {};
+          return `${x.name} ${x.folderPath} ${m.cableId || ''} ${m.fiberId || ''} ${x.primaryEvent?.diagnosis || ''}`.toLowerCase().includes(bq);
+        });
+        const badgeFor = st => st === 'break' ? '<span class="tag red">Rompimento</span>'
+          : st === 'warn' ? '<span class="tag amber">Atenuação</span>'
+          : st === 'ok' ? '<span class="tag green">OK</span>'
+          : '<span class="tag">Revisar</span>';
+        return `<section class="card" style="margin-top:16px">
+          <div class="card-head">
+            <div>
+              <h2>Análise em Lote — Pasta / Pacote OTDR (${items.length} arquivos)</h2>
+              <p class="muted small">Ordenado por criticidade. Clique em qualquer fibra para abrir o gráfico e localizar no OZmap.</p>
+            </div>
+            <div class="btnrow">
+              <button type="button" class="btn tiny" data-otdr-batch-csv>⬇ Exportar CSV do Lote</button>
+              <button type="button" class="btn tiny" data-otdr-batch-clear>Fechar lote</button>
+            </div>
+          </div>
+          <div class="otdr-meta-grid" style="margin-bottom:12px">
+            <div class="otdr-meta-item"><small>Total analisado</small><strong>${items.length}</strong></div>
+            <div class="otdr-meta-item"><small>Rompimentos</small><strong style="color:var(--red-d)">${breaks}</strong></div>
+            <div class="otdr-meta-item"><small>Atenuação alta</small><strong style="color:var(--amber)">${warns}</strong></div>
+            <div class="otdr-meta-item"><small>Fibras normais</small><strong style="color:var(--green)">${oks}</strong></div>
+          </div>
+          <div class="btnrow" style="margin-bottom:12px;align-items:center">
+            <button type="button" class="btn tiny ${state.batchFilter === 'all' ? 'primary' : ''}" data-otdr-batch-filter="all">Todos (${items.length})</button>
+            <button type="button" class="btn tiny ${state.batchFilter === 'break' ? 'primary' : ''}" data-otdr-batch-filter="break">Rompimentos (${breaks})</button>
+            <button type="button" class="btn tiny ${state.batchFilter === 'warn' ? 'primary' : ''}" data-otdr-batch-filter="warn">Alertas (${warns})</button>
+            <button type="button" class="btn tiny ${state.batchFilter === 'ok' ? 'primary' : ''}" data-otdr-batch-filter="ok">OK (${oks})</button>
+            <input id="otdr-batch-q" type="search" class="inline-input" style="max-width:260px;min-height:34px;padding:6px 10px" value="${escHtml(state.batchQuery)}" placeholder="Filtrar arquivo, cabo ou fibra…">
+          </div>
+          <div class="table-scroll" style="max-height:320px;overflow:auto">
+            <table class="data-table">
+              <thead><tr><th>Status</th><th>Arquivo</th><th>Cabo / Fibra</th><th>λ / IOR</th><th>Evento principal</th><th>Ação</th></tr></thead>
+              <tbody>
+                ${filteredBatch.map(it => {
+                  const m = it.parsed?.meta || {};
+                  const ev = it.primaryEvent;
+                  const active = it.id === state.activeBatchId;
+                  return `<tr class="${active ? 'otdr-event-row active' : ''}">
+                    <td>${badgeFor(it.status)}</td>
+                    <td><strong>${escHtml(it.name)}</strong>${it.folderPath !== it.name ? `<br><small class="muted">${escHtml(it.folderPath)}</small>` : ''}</td>
+                    <td>${escHtml([m.cableId, m.fiberId].filter(Boolean).join(' · ') || '—')}</td>
+                    <td class="small">${m.wavelengthNm ? `${m.wavelengthNm} nm` : '—'}${m.ior ? ` · ${m.ior}` : ''}</td>
+                    <td>${it.error ? `<span class="small muted">${escHtml(it.error)}</span>` : ev ? `<strong>${fmtShortM(ev.distanceMeters)}</strong> · ${ev.lossDb != null ? ev.lossDb + ' dB' : '—'}<br><small class="muted">${escHtml(ev.diagnosis || '')}</small>` : '<span class="small muted">Sem eventos numéricos</span>'}</td>
+                    <td><button type="button" class="btn tiny ${active ? 'primary' : ''}" data-otdr-batch-pick="${escHtml(it.id)}" ${it.parsed ? '' : 'disabled'}>${active ? 'Selecionado' : 'Inspecionar'}</button></td>
+                  </tr>`;
+                }).join('') || '<tr><td colspan="6" class="muted">Nenhum arquivo neste filtro.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+      })() : ''}
+
       ${res ? `<section class="card" style="margin-top:16px">
         <div class="otdr-result-banner ${res.exceededRoute ? 'exceeded' : ''}">
           <div class="card-head" style="margin-bottom:8px">
@@ -1030,7 +1318,12 @@
 
     pane.addEventListener('change', event => {
       const t = event.target;
-      if (t.id === 'otdr-file-input') { handleOtdrFile(t.files?.[0]); return; }
+      if (t.id === 'otdr-file-input' || t.id === 'otdr-folder-input') {
+        const files = Array.from(t.files || []).map(f => ({ file: f, folderPath: f.webkitRelativePath || f.name }));
+        t.value = '';
+        handleOtdrInputList(files);
+        return;
+      }
       if (t.id === 'otdr-kml-input') { handleKmlFile(t.files?.[0]); return; }
       if (t.id === 'otdr-manual-unit') { state.manualUnit = t.value; render(); return; }
       if (t.id === 'otdr-project') { state.selectedProject = t.value; runOzSearch(); return; }
@@ -1078,6 +1371,14 @@
       if (t.id === 'otdr-manual-dist') { state.manualMeters = t.value; return; }
       if (t.id === 'otdr-launch') { state.launchCableMeters = Math.max(0, Number(t.value) || 0); return; }
       if (t.id === 'otdr-inc-q') { state.incFilterQuery = t.value; render(); return; }
+      if (t.id === 'otdr-batch-q') {
+        const pos = t.selectionStart;
+        state.batchQuery = t.value;
+        render();
+        const next = document.getElementById('otdr-batch-q');
+        if (next) { next.focus(); if (pos != null) next.setSelectionRange(pos, pos); }
+        return;
+      }
       if (t.id === 'otdr-oz-search') {
         state.searchQuery = t.value;
         if (searchTimer) clearTimeout(searchTimer);
@@ -1141,7 +1442,30 @@
       if (launchBtn) { state.launchCableMeters = Number(launchBtn.dataset.otdrLaunch) || 0; render(); return; }
 
       if (event.target.closest('[data-otdr-clear]')) {
-        state.parsed = null; state.parseError = ''; state.selectedEventIndex = -1; state.traceResult = null; render(); return;
+        state.parsed = null; state.parseError = ''; state.selectedEventIndex = -1; state.traceResult = null;
+        state.batchItems = []; state.activeBatchId = '';
+        render(); return;
+      }
+      if (event.target.closest('[data-otdr-batch-clear]')) {
+        state.batchItems = []; state.activeBatchId = ''; render(); return;
+      }
+      if (event.target.closest('[data-otdr-batch-csv]')) {
+        exportBatchCsv(state.batchItems); return;
+      }
+      const batchFilterBtn = event.target.closest('[data-otdr-batch-filter]');
+      if (batchFilterBtn) {
+        state.batchFilter = batchFilterBtn.dataset.otdrBatchFilter || 'all';
+        render(); return;
+      }
+      const batchPickBtn = event.target.closest('[data-otdr-batch-pick]');
+      if (batchPickBtn) {
+        const found = state.batchItems.find(x => x.id === batchPickBtn.dataset.otdrBatchPick);
+        if (found?.parsed) {
+          state.activeBatchId = found.id;
+          state.traceResult = null;
+          applyParsedOtdr(found.parsed);
+        }
+        return;
       }
       if (event.target.closest('[data-otdr-search]')) { runOzSearch({ reset: true }); return; }
       if (event.target.closest('[data-otdr-more]')) { runOzSearch({ reset: false }); return; }
@@ -1215,12 +1539,13 @@
       const dz = e.target.closest('#otdr-dropzone');
       if (dz) dz.classList.remove('dragover');
     });
-    pane.addEventListener('drop', e => {
+    pane.addEventListener('drop', async e => {
       const dz = e.target.closest('#otdr-dropzone');
       if (!dz) return;
       e.preventDefault();
       dz.classList.remove('dragover');
-      handleOtdrFile(e.dataTransfer?.files?.[0]);
+      const items = await collectDroppedItems(e.dataTransfer);
+      handleOtdrInputList(items);
     });
   }
 

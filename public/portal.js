@@ -9,26 +9,30 @@
   const fttxPane = document.getElementById('portal-fttx-pane');
   const otdrPane = document.getElementById('portal-otdr-pane');
   const viabilityPane = document.getElementById('portal-viability-pane');
+  const netboxPane = document.getElementById('portal-netbox-pane');
   const fibraPane = document.getElementById('portal-fibra-pane');
   const navigation = document.querySelector('.portal-tabs');
   const brand = document.querySelector('.portal-brand');
   const signOut = document.getElementById('portal-signout');
   const orderBtn = document.getElementById('portal-order-btn');
   const orderDialog = document.getElementById('portal-order-dialog');
+  const cmdBtn = document.getElementById('portal-cmd-btn');
+  const cmdDialog = document.getElementById('portal-cmd-dialog');
   const NAV_ORDER_KEY = 'voanet_nav_order_v1';
   const currentScript = new URL(document.currentScript.src);
   const version = currentScript.searchParams.get('v');
   const fleetUrl = new URL('./frota/', currentScript);
   const modules = {
-    inspecoes: ['Inspeções POPs', 'Registre vistorias, consulte relatórios e trate pendências por estação.'],
-    ativos: ['Ativos', 'Acompanhe saúde operacional, ranking de POPs críticos, séries e patrimônios.'],
-    frota: ['Frota', 'Acompanhe veículos, checklists e movimentações.'],
-    fttx: ['Levantamento FTTx', 'Estime materiais e custos de rede e exporte a lista para o almoxarifado.'],
-    otdr: ['OTDR + OZmap', 'Envie arquivos .SOR ou PDF do OTDR, localize rompimentos no OZmap e veja o mapa de calor.'],
-    viabilidade: ['Viabilidade FTTH', 'Consulte CTOs disponíveis, portas livres, drop e ocupação por projeto no OZmap.'],
-    fibra: ['Fibra Import', 'Prepare arquivos KML e KMZ para importação no OZmap.']
+    inspecoes: ['Inspeções POPs', 'Registre vistorias, consulte relatórios e trate pendências por estação.', 'Campo'],
+    ativos: ['Ativos', 'Acompanhe saúde operacional, ranking de POPs críticos, séries e patrimônios.', 'Governança'],
+    frota: ['Frota', 'Acompanhe veículos, checklists e movimentações.', 'Operação'],
+    fttx: ['Levantamento FTTx', 'Estime materiais e custos de rede e exporte a lista para o almoxarifado.', 'Engenharia'],
+    otdr: ['OTDR + OZmap', 'Analise pastas de PDFs ou .SOR, localize rompimentos no OZmap e veja o mapa de calor.', 'Óptica'],
+    viabilidade: ['Viabilidade FTTH', 'Consulte CTOs disponíveis, portas livres, drop e ocupação por projeto no OZmap.', 'Óptica'],
+    netbox: ['ETL NetBox', 'Leia planilhas de Controle de Estações (SharePoint/OneDrive) e valide no NetBox v6.3.1.', 'Automação ETL'],
+    fibra: ['Fibra Import', 'Prepare arquivos KML e KMZ para importação no OZmap.', 'Engenharia']
   };
-  const DEFAULT_ORDER = ['inspecoes', 'ativos', 'frota', 'fttx', 'otdr', 'viabilidade', 'fibra'];
+  const DEFAULT_ORDER = ['inspecoes', 'ativos', 'frota', 'fttx', 'otdr', 'viabilidade', 'netbox', 'fibra'];
 
   function getSavedNavOrder() {
     try {
@@ -81,10 +85,10 @@
   }
 
   function overviewModule(module) {
-    const [title, description] = modules[module];
+    const [title, description, category] = modules[module];
     return `<a class="overview-module" href="./?modulo=${module}" data-module="${module}">
       <span class="overview-module-icon overview-icon-${module}" aria-hidden="true"></span>
-      <span><strong>${title}</strong><span class="overview-module-detail">${description}</span></span>
+      <span><span class="overview-module-head"><strong>${title}</strong>${category ? `<span class="overview-module-cat">${category}</span>` : ''}</span><span class="overview-module-detail">${description}</span></span>
       <span class="overview-module-arrow" aria-hidden="true">→</span>
     </a>`;
   }
@@ -94,7 +98,7 @@
     overview.innerHTML = `<div class="overview-shell">
       <header class="overview-hero">
         <h1 id="overview-title" tabindex="-1">InfraTools · Telecom Ops Suite</h1>
-        <p>${manager ? 'Ambiente demonstrativo — acompanhe vistorias, ativos, SLA dos POPs, frota, OTDR, viabilidade FTTH e levantamentos FTTx.' : 'Ambiente demonstrativo — registre vistorias de campo (inclusive offline), localize eventos OTDR e consulte viabilidade FTTH.'}</p>
+        <p>${manager ? 'Ambiente demonstrativo — acompanhe vistorias, ativos, SLA dos POPs, frota, OTDR em lote, viabilidade FTTH e ETL NetBox.' : 'Ambiente demonstrativo — registre vistorias de campo (inclusive offline), localize eventos OTDR e consulte viabilidade FTTH.'}</p>
         <div class="overview-account"><strong>${manager ? 'Gestão' : 'Operação'}</strong><span>${esc(googleUser.email)}</span></div>
       </header>
       <section id="overview-onboarding" class="overview-section overview-onboarding" aria-label="${manager ? 'Governança e ações rápidas' : 'Guia rápido de início'}"></section>
@@ -240,25 +244,28 @@
     const showFttx = module === 'fttx' && signedIn;
     const showOtdr = module === 'otdr' && signedIn;
     const showViability = module === 'viabilidade' && signedIn;
+    const showNetbox = module === 'netbox' && signedIn;
     const showFibra = module === 'fibra' && signedIn;
     const manager = googleUser?.role === 'GESTAO';
-    app.hidden = showOverview || showAssets || showFleet || showFttx || showOtdr || showViability || showFibra;
+    app.hidden = showOverview || showAssets || showFleet || showFttx || showOtdr || showViability || showNetbox || showFibra;
     overview.hidden = !showOverview;
     if (assetsPane) assetsPane.hidden = !showAssets;
     fleetPane.hidden = !showFleet;
     fttxPane.hidden = !showFttx;
     if (otdrPane) otdrPane.hidden = !showOtdr;
     if (viabilityPane) viabilityPane.hidden = !showViability;
+    if (netboxPane) netboxPane.hidden = !showNetbox;
     fibraPane.hidden = !showFibra;
     signOut.hidden = !signedIn;
     if (orderBtn) orderBtn.hidden = !signedIn;
+    if (cmdBtn) cmdBtn.hidden = !signedIn;
     navigation.hidden = isGoogleMode() && !signedIn;
     if (signedIn) applyNavOrder();
     brand.dataset.module = isGoogleMode() ? 'central' : 'inspecoes';
     document.body.dataset.portalModule = app.hidden ? module : 'inspecoes';
     for (const link of navigation.querySelectorAll('[data-module]')) {
       const target = link.dataset.module;
-      link.hidden = !isGoogleMode() ? target !== 'inspecoes' : ['ativos','frota','fttx'].includes(target) && !manager;
+      link.hidden = !isGoogleMode() ? target !== 'inspecoes' : ['ativos','frota','fttx','netbox'].includes(target) && !manager;
       if (target === module) link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     }
@@ -300,6 +307,13 @@
     if (showViability && typeof mountViabilityModule === 'function') {
       mountViabilityModule();
     }
+    if (showNetbox && netboxPane) {
+      if (!manager) {
+        netboxPane.innerHTML = '<p class="portal-module-status" role="status">O ETL NetBox está disponível apenas para o perfil Gestão.</p>';
+      } else if (typeof mountNetboxModule === 'function') {
+        mountNetboxModule();
+      }
+    }
     if (showFibra && !fibraFrame) {
       fibraFrame = document.createElement('iframe');
       fibraFrame.className = 'portal-fibra-frame';
@@ -309,7 +323,7 @@
     }
     if (changed) {
       window.scrollTo(0,scrollPositions[module] || 0);
-      document.title = 'InfratoolsVoanet | '+(signedIn && modules[module] ? modules[module][0] : 'Gestão de Infraestrutura');
+      document.title = 'InfraTools | '+(signedIn && modules[module] ? modules[module][0] : 'Gestão de Infraestrutura');
     }
   }
 
@@ -395,7 +409,7 @@
     const labelsMap = {
       inspecoes: 'Inspeções POPs', ativos: 'Ativos', frota: 'Frota',
       fttx: 'FTTx', otdr: 'OTDR + OZmap', viabilidade: 'Viabilidade FTTH',
-      fibra: 'Fibra Import', links: 'Central de Links ↗'
+      netbox: 'ETL NetBox', fibra: 'Fibra Import'
     };
     let draftOrder = getSavedNavOrder();
 
@@ -474,9 +488,87 @@
     orderDialog.showModal();
   }
   orderBtn?.addEventListener?.('click', openMenuOrderDialog);
-  document.addEventListener('click', ev => {
-    if (ev.target.closest('[data-open-menu-order]')) openMenuOrderDialog();
+  document.addEventListener?.('click', ev => {
+    if (ev.target?.closest?.('[data-open-menu-order]')) openMenuOrderDialog();
   });
+
+  // Paleta de Comandos / Busca Rápida Global (Ctrl+K)
+  function openCommandPalette() {
+    if (!cmdDialog || typeof cmdDialog.showModal !== 'function' || !googleUser) return;
+    const manager = googleUser.role === 'GESTAO';
+    const items = [
+      { id: 'central', label: 'Visão geral (Central)', sub: 'Resumo executivo, SLA e atalhos', cat: 'Navegação', run: () => openModule('central') },
+      { id: 'inspecoes', label: 'Inspeções POPs', sub: 'Vistorias de campo, relatórios e pendências', cat: 'Campo', run: () => openModule('inspecoes') },
+      { id: 'nova-insp', label: 'Nova inspeção de POP', sub: 'Iniciar vistoria agora', cat: 'Ação rápida', run: () => { history.pushState({}, '', './?modulo=inspecoes&visao=nova'); applyLocation(); } },
+      ...(manager ? [
+        { id: 'ativos', label: 'Dashboard de Ativos', sub: 'Saúde operacional, POPs críticos e séries', cat: 'Governança', run: () => openModule('ativos') },
+        { id: 'frota', label: 'Frota', sub: 'Veículos, checklists e movimentações', cat: 'Operação', run: () => openModule('frota') },
+        { id: 'fttx', label: 'Levantamento FTTx', sub: 'Orçamento óptico, KML e materiais', cat: 'Engenharia', run: () => openModule('fttx') },
+        { id: 'netbox', label: 'ETL NetBox (SharePoint → NetBox)', sub: 'Importar planilhas Controle de Estações, simular e aplicar', cat: 'Automação ETL', run: () => openModule('netbox') }
+      ] : []),
+      { id: 'otdr', label: 'OTDR + OZmap (Pasta PDFs / .SOR)', sub: 'Análise individual ou em lote e mapa de calor', cat: 'Óptica', run: () => openModule('otdr') },
+      { id: 'viabilidade', label: 'Viabilidade FTTH & Ocupação', sub: 'Consultar CTOs livres, drop e saturação no OZmap', cat: 'Óptica', run: () => openModule('viabilidade') },
+      { id: 'fibra', label: 'Fibra Import', sub: 'Preparar arquivos KML/KMZ para o OZmap', cat: 'Engenharia', run: () => openModule('fibra') },
+      ...(document.querySelector('a[data-nav-key="links"]') ? [{ id: 'links', label: 'Central do Setor (Links)', sub: 'Abrir diretório de sistemas e ferramentas', cat: 'Links', run: () => window.open('./central-setor/', '_blank', 'noopener,noreferrer') }] : []),
+      { id: 'order', label: 'Organizar ordem do menu superior', sub: 'Reordenar módulos por arrastar e soltar', cat: 'Preferências', run: () => openMenuOrderDialog() },
+      { id: 'theme', label: 'Alternar tema claro / escuro', sub: 'Mudar aparência da interface', cat: 'Preferências', run: () => document.getElementById('portal-theme-toggle')?.click() }
+    ];
+
+    let query = '';
+    let selectedIdx = 0;
+
+    const renderList = () => {
+      const q = query.trim().toLowerCase();
+      const filtered = items.filter(it => !q || `${it.label} ${it.sub} ${it.cat}`.toLowerCase().includes(q));
+      if (selectedIdx >= filtered.length) selectedIdx = Math.max(0, filtered.length - 1);
+      const listEl = cmdDialog.querySelector('#portal-cmd-list');
+      if (!listEl) return;
+      listEl.innerHTML = filtered.length
+        ? filtered.map((it, i) => `<button type="button" class="portal-cmd-item ${i === selectedIdx ? 'active' : ''}" data-cmd-idx="${i}">
+            <span><strong>${esc(it.label)}</strong><small>${esc(it.sub)}</small></span>
+            <span class="portal-cmd-cat">${esc(it.cat)}</span>
+          </button>`).join('')
+        : '<div class="portal-cmd-empty">Nenhum módulo ou ação encontrada.</div>';
+      listEl._filtered = filtered;
+    };
+
+    cmdDialog.innerHTML = `<div class="portal-cmd-box">
+      <div class="portal-cmd-head">
+        <span aria-hidden="true">⌕</span>
+        <input id="portal-cmd-input" type="search" placeholder="Ir para módulo ou ação (ex.: OTDR, NetBox, Viabilidade, Tema)…" autocomplete="off" aria-labelledby="portal-cmd-title">
+        <span id="portal-cmd-title" hidden>Busca rápida</span>
+        <kbd>Esc</kbd>
+      </div>
+      <div id="portal-cmd-list" class="portal-cmd-list" role="listbox"></div>
+    </div>`;
+
+    const input = cmdDialog.querySelector('#portal-cmd-input');
+    const listEl = cmdDialog.querySelector('#portal-cmd-list');
+    renderList();
+    cmdDialog.showModal();
+    input?.focus();
+
+    const runChosen = idx => {
+      const target = listEl?._filtered?.[idx];
+      if (!target) return;
+      cmdDialog.close();
+      target.run();
+    };
+
+    input.oninput = () => { query = input.value; selectedIdx = 0; renderList(); };
+    input.onkeydown = ev => {
+      const len = listEl?._filtered?.length || 0;
+      if (ev.key === 'ArrowDown' && len) { ev.preventDefault(); selectedIdx = (selectedIdx + 1) % len; renderList(); }
+      else if (ev.key === 'ArrowUp' && len) { ev.preventDefault(); selectedIdx = (selectedIdx - 1 + len) % len; renderList(); }
+      else if (ev.key === 'Enter' && len) { ev.preventDefault(); runChosen(selectedIdx); }
+    };
+    cmdDialog.onclick = ev => {
+      if (ev.target === cmdDialog) { cmdDialog.close(); return; }
+      const btn = ev.target.closest('[data-cmd-idx]');
+      if (btn) runChosen(Number(btn.dataset.cmdIdx));
+    };
+  }
+  cmdBtn?.addEventListener?.('click', openCommandPalette);
 
   // Guia rápido contextual (Novatos & Gestores) + Atalhos de acessibilidade
   const helpBtn = document.getElementById('portal-help-btn');
@@ -486,7 +578,7 @@
     const manager = googleUser?.role === 'GESTAO';
     const logged = Boolean(googleUser);
     helpDialog.innerHTML = `<div class="ad-dialog-head">
-      <div><h3 id="portal-help-title">Guia Rápido & Governança · InfratoolsVoanet</h3>
+      <div><h3 id="portal-help-title">Guia Rápido & Governança · InfraTools</h3>
         <span class="small muted">${logged ? (manager ? 'Perfil Gestão · Acesso administrativo e auditoria' : 'Perfil Operação · Campo e envios') : 'Orientações de acesso'}</span></div>
       <button type="button" class="btn tiny" data-portal-help-close>Fechar (Esc)</button>
     </div>
@@ -524,15 +616,17 @@
   document.addEventListener?.('keydown', event => {
     const tag = event.target?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
-    const pickSearch = () => ['ad-search-input', 'otdr-oz-search', 'viab-addr', 'google-history-query', 'fttx-search']
+    const pickSearch = () => ['ad-search-input', 'otdr-oz-search', 'viab-addr', 'nb-search', 'google-history-query', 'fttx-search']
       .map(id => document.getElementById(id))
       .find(el => el && !el.closest('[hidden]'));
     if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'k') {
-      const searchEl = pickSearch();
-      if (searchEl) {
-        event.preventDefault();
-        searchEl.focus();
-        searchEl.select?.();
+      event.preventDefault();
+      if (googleUser && cmdDialog && typeof cmdDialog.showModal === 'function') {
+        if (cmdDialog.open) cmdDialog.close();
+        else openCommandPalette();
+      } else {
+        const searchEl = pickSearch();
+        if (searchEl) { searchEl.focus(); searchEl.select?.(); }
       }
       return;
     }
@@ -574,6 +668,8 @@
         if (typeof resetOtdrModule === 'function') resetOtdrModule();
         viabilityPane?.replaceChildren();
         if (typeof resetViabilityModule === 'function') resetViabilityModule();
+        netboxPane?.replaceChildren();
+        if (typeof resetNetboxModule === 'function') resetNetboxModule();
         fibraFrame?.remove();
         fibraFrame = null;
         overview.replaceChildren();
