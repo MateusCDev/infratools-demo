@@ -585,10 +585,91 @@
     return null;
   }
 
+  
+  function handleOzmapDemo(urlStr, init) {
+    const u = new URL(urlStr, 'https://demo.local');
+    const route = u.pathname.replace(/^.*\/api\/ozmap\/?/, '');
+    if (route === 'health') {
+      return { ok: true, service: 'infratools-ozmap-demo', configured: true };
+    }
+    const demoProjects = [
+      { id: 'prj-sp', name: 'Metropolitano SP (Demo)' },
+      { id: 'prj-bb', name: 'Backbone Regional (Demo)' }
+    ];
+    const demoNodes = {
+      'pop-sp01': { id: 'pop-sp01', kind: 'pop', name: 'POP Centro Metropolitano', project: 'prj-sp', lat: -23.561414, lng: -46.655881, cablesCount: 2, defaultReserve: 20 },
+      'box-ceo1': { id: 'box-ceo1', kind: 'box', name: 'CEO-SP-001 (Av. Paulista)', project: 'prj-sp', lat: -23.565820, lng: -46.651210, cablesCount: 3, defaultReserve: 25 },
+      'box-cto9': { id: 'box-cto9', kind: 'box', name: 'CTO-SP-009 (Paraíso)', project: 'prj-sp', lat: -23.573950, lng: -46.643100, cablesCount: 1, defaultReserve: 15 }
+    };
+    const demoCables = [
+      {
+        id: 'cab-feeder-48', name: 'FEEDER-SP01-48FO', project: 'prj-sp', fiberNumber: 48, lengthMeters: 2150,
+        otherEndId: 'box-ceo1', otherEndKind: 'box', otherEndName: 'CEO-SP-001 (Av. Paulista)',
+        pts: [[-23.561414,-46.655881],[-23.563600,-46.653500],[-23.565820,-46.651210],[-23.570100,-46.647200],[-23.573950,-46.643100]]
+      }
+    ];
+    if (route === 'projects') return { ok: true, total: demoProjects.length, projects: demoProjects };
+    if (route === 'search') {
+      const q = String(u.searchParams.get('q') || '').toLowerCase();
+      const match = x => !q || x.name.toLowerCase().includes(q);
+      return {
+        ok: true,
+        pops: Object.values(demoNodes).filter(x => x.kind === 'pop' && match(x)),
+        boxes: Object.values(demoNodes).filter(x => x.kind === 'box' && match(x)),
+        cables: demoCables.filter(match)
+      };
+    }
+    if (route === 'node') {
+      const id = u.searchParams.get('id') || 'pop-sp01';
+      return { ok: true, node: demoNodes[id] || demoNodes['pop-sp01'], cables: demoCables };
+    }
+    if (route === 'cable') {
+      return { ok: true, cable: { ...demoCables[0], boxA: demoNodes['pop-sp01'], boxB: demoNodes['box-ceo1'] } };
+    }
+    if (route === 'trace') {
+      let body = {};
+      try { body = JSON.parse(init?.body || '{}'); } catch (_) {}
+      const raw = Math.max(1, Number(body.targetMeters) || 1200);
+      const launch = Math.max(0, Number(body.launchCableMeters) || 0);
+      const eff = Math.max(0, raw - launch);
+      const pts = demoCables[0].pts;
+      const ratio = Math.min(1, eff / 2150);
+      const segIdx = Math.min(pts.length - 2, Math.floor(ratio * (pts.length - 1)));
+      const localR = (ratio * (pts.length - 1)) - segIdx;
+      const lat = Number((pts[segIdx][0] + (pts[segIdx + 1][0] - pts[segIdx][0]) * localR).toFixed(6));
+      const lng = Number((pts[segIdx][1] + (pts[segIdx + 1][1] - pts[segIdx][1]) * localR).toFixed(6));
+      return {
+        ok: true, found: eff <= 2150, exceededRoute: eff > 2150, remainingMeters: Math.max(0, Math.round(eff - 2150)),
+        effectiveTargetMeters: Math.round(eff), rawTargetMeters: Math.round(raw), launchCableMeters: Math.round(launch),
+        totalWalkedMeters: 2150, totalReserveMeters: 45,
+        point: { lat, lng, inReserve: false, reserveNote: '' },
+        cable: { id: 'cab-feeder-48', name: 'FEEDER-SP01-48FO', fiberNumber: 48, lengthMeters: 2150 },
+        prevBox: { id: 'box-ceo1', kind: 'box', name: 'CEO-SP-001 (Av. Paulista)', lat: -23.565820, lng: -46.651210, distanceFromPointMeters: Math.round(Math.min(eff, 620)) },
+        nextBox: { id: 'box-cto9', kind: 'box', name: 'CTO-SP-009 (Paraíso)', lat: -23.573950, lng: -46.643100, distanceToPointMeters: Math.max(0, Math.round(2150 - eff)) },
+        nearestPole: { id: 'pole-demo-14', name: 'POSTE-SP-014 (Demo)', lat, lng, reserve: 15, distanceFromPointMeters: 12 },
+        routePoints: pts,
+        boxesAlongRoute: [
+          { id: 'pop-sp01', kind: 'pop', name: 'POP Centro Metropolitano', lat: -23.561414, lng: -46.655881, distMeters: 0 },
+          { id: 'box-ceo1', kind: 'box', name: 'CEO-SP-001 (Av. Paulista)', lat: -23.565820, lng: -46.651210, distMeters: 920 },
+          { id: 'box-cto9', kind: 'box', name: 'CTO-SP-009 (Paraíso)', lat: -23.573950, lng: -46.643100, distMeters: 2150 }
+        ],
+        junctions: [],
+        googleMapsUrl: 'https://www.google.com/maps?q=' + lat + ',' + lng,
+        wazeUrl: 'https://waze.com/ul?ll=' + lat + ',' + lng + '&navigate=yes',
+        ozmapUrl: ''
+      };
+    }
+    return { ok: false, error: 'Rota OTDR demo não encontrada.' };
+  }
+
   if (typeof global.fetch === 'function') {
     const nativeFetch = global.fetch.bind(global);
     global.fetch = async function demoFetch(resource, init) {
       const url = typeof resource === 'string' ? resource : resource?.url || '';
+      if (url.includes('/api/ozmap/')) {
+        const result = handleOzmapDemo(url, init);
+        return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } });
+      }
       if (url === PORTAL_ENDPOINT || url === FLEET_ENDPOINT) {
         let payload = {};
         try { payload = JSON.parse(init?.body || '{}'); } catch (_) {}

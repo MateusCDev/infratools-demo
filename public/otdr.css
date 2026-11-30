@@ -1,0 +1,75 @@
+/* Módulo OTDR + OZmap — InfraTools */
+.otdr-shell{max-width:1280px;margin:0 auto;padding:22px 20px 44px}
+.otdr-hero{background:linear-gradient(118deg,#132e4d,#1b4d7c 58%,#9c0018);color:#fff;border-radius:18px;padding:24px 26px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.otdr-hero h1{margin:4px 0 6px;font-size:clamp(22px,3vw,30px);color:#fff}
+.otdr-hero p{margin:0;color:#e6edf7;max-width:680px;font-size:14px}
+.otdr-hero .eyebrow{color:#ffd0d7}
+.otdr-status-pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#ffffff1f;color:#fff;border:1px solid #ffffff30}
+.otdr-status-pill.ok{background:#12835638;border-color:#4ae29d66}
+.otdr-status-pill.warn{background:#ac701644;border-color:#ffcf6666}
+.otdr-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.otdr-dropzone{border:2px dashed #c4d0df;border-radius:14px;padding:22px 18px;text-align:center;background:#f8fafd;cursor:pointer;transition:border-color .15s,background .15s}
+.otdr-dropzone:hover,.otdr-dropzone.dragover{border-color:var(--red);background:#fff5f6}
+.otdr-dropzone input[type="file"]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.otdr-dropzone strong{display:block;font-size:15px;margin:6px 0 4px}
+.otdr-presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.otdr-presets button{border:1px solid #d4dde8;background:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600;color:#39485c}
+.otdr-presets button.active{background:#fff0f2;border-color:#e89aa5;color:var(--red-d)}
+.otdr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:14px 0}
+.otdr-kpi{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px}
+.otdr-kpi strong{display:block;font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.otdr-kpi span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.otdr-kpi.crit{border-left:4px solid #c91c27}
+.otdr-kpi.warn{border-left:4px solid #d98212}
+.otdr-kpi.ok{border-left:4px solid #168653}
+.otdr-chart-wrap{border:1px solid var(--line);border-radius:14px;background:#fff;padding:12px;margin:14px 0;overflow-x:auto}
+.otdr-chart-svg{width:100%;height:auto;display:block;min-width:520px}
+.otdr-ev-row{cursor:pointer;transition:background .12s}
+.otdr-ev-row:hover{background:#f7f9fc}
+.otdr-ev-row.selected{background:#fff0f2;font-weight:600}
+.otdr-sev{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
+.otdr-sev-break{background:#ffe5e8;color:#a70f21}
+.otdr-sev-warn{background:#fff2d6;color:#8c5400}
+.otdr-sev-ok{background:#e7f7ee;color:#116e42}
+.otdr-sev-info{background:#eaf1fa;color:#274e78}
+.otdr-mode-tabs{display:inline-flex;border:1px solid var(--line);border-radius:10px;padding:3px;background:#f3f6fa;gap:4px;margin-bottom:14px}
+.otdr-mode-tabs button{border:0;background:transparent;padding:7px 13px;border-radius:8px;font-size:13px;font-weight:700;color:#4a5a70}
+.otdr-mode-tabs button.active{background:#fff;color:var(--red-d);box-shadow:0 1px 4px #182a4514}
+.otdr-search-results{max-height:250px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fff}
+.otdr-search-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-bottom:1px solid #edf1f6;background:transparent;padding:10px 12px;color:var(--ink)}
+.otdr-search-item:last-child{border-bottom:0}
+.otdr-search-item:hover,.otdr-search-item.active{background:#fff3f5}
+.otdr-search-kind{font-size:10px;font-weight:800;text-transform:uppercase;padding:3px 7px;border-radius:6px;background:#eef2f8;color:#415268}
+.otdr-result-banner{border:1px solid #f0c2c8;border-left:5px solid var(--red);background:#fff7f8;border-radius:14px;padding:18px;margin-bottom:14px}
+.otdr-result-banner.exceeded{border-color:#efd39b;border-left-color:#d98212;background:#fffaf0}
+.otdr-coords{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:800;color:var(--red-d)}
+.otdr-box-pair{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.otdr-box-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
+.otdr-box-card small{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.otdr-box-card strong{display:block;font-size:14px;margin:3px 0}
+.otdr-map-box{height:380px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#edf2f7;position:relative}
+.otdr-junction-list{display:grid;gap:10px;margin-top:12px}
+.otdr-junction{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:#fafbfd}
+.otdr-junction select{margin-top:6px;width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#fff;color:var(--ink)}
+@media(max-width:900px){.otdr-grid-2{grid-template-columns:1fr}.otdr-box-pair{grid-template-columns:1fr}}
+@media(max-width:600px){.otdr-shell{padding:14px 12px 32px}.otdr-map-box{height:300px}}
+
+/* Dark Mode do módulo OTDR + OZmap */
+[data-theme="dark"] .otdr-dropzone{background:#121b27;border-color:#2e4159;color:#e5ecf5}
+[data-theme="dark"] .otdr-dropzone:hover,[data-theme="dark"] .otdr-dropzone.dragover{background:#1d1520;border-color:#ff5b6f}
+[data-theme="dark"] .otdr-presets button{background:#15202e;border-color:#2d3f55;color:#cbd6e4}
+[data-theme="dark"] .otdr-presets button.active{background:#3a1922;border-color:#b93b4d;color:#ffb8c1}
+[data-theme="dark"] .otdr-kpi,[data-theme="dark"] .otdr-chart-wrap,[data-theme="dark"] .otdr-search-results,[data-theme="dark"] .otdr-box-card,[data-theme="dark"] .otdr-junction{background:#141d29;border-color:#263549;color:#e6edf5}
+[data-theme="dark"] .otdr-mode-tabs{background:#0f1722;border-color:#263549}
+[data-theme="dark"] .otdr-mode-tabs button{color:#a8b6c8}
+[data-theme="dark"] .otdr-mode-tabs button.active{background:#1c293b;color:#ff7d8d}
+[data-theme="dark"] .otdr-search-item{border-color:#213044;color:#e6edf5}
+[data-theme="dark"] .otdr-search-item:hover,[data-theme="dark"] .otdr-search-item.active{background:#2a1922}
+[data-theme="dark"] .otdr-search-kind{background:#1e2c3e;color:#b8c7da}
+[data-theme="dark"] .otdr-ev-row:hover{background:#1b2636}
+[data-theme="dark"] .otdr-ev-row.selected{background:#321821}
+[data-theme="dark"] .otdr-result-banner{background:#23141a;border-color:#632934;color:#f3e6e8}
+[data-theme="dark"] .otdr-result-banner.exceeded{background:#261e12;border-color:#6c5021}
+[data-theme="dark"] .otdr-coords{color:#ff7f90}
+[data-theme="dark"] .otdr-junction select{background:#0f1722;border-color:#2f4259;color:#e6edf5}
+[data-theme="dark"] .otdr-map-box{background:#0e1620;border-color:#263549}

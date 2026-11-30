@@ -1012,3 +1012,6 @@ body:has(.portal-login) .portal-actions { display: none; }
 [data-theme="dark"] .demo-banner{background:#142437;border-color:#26466b;color:#cde2fa}
 [data-theme="dark"] .demo-banner strong{color:#f0f6ff}
 @media(max-width:520px){.demo-quick-actions{grid-template-columns:1fr}}
+
+.overview-icon-otdr::before { width:16px; height:12px; border-radius:3px; }
+.overview-icon-otdr::after { width:10px; height:2px; background:currentColor; box-shadow:0 4px currentColor; transform:skewY(-14deg); }

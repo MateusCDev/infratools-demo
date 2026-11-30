@@ -1,0 +1,929 @@
+// Módulo OTDR + OZmap — Análise de arquivos .SOR / PDF OTDR e localização exata de rompimento/atenuação.
+'use strict';
+
+(() => {
+  const state = {
+    mounted: false,
+    mode: 'ozmap', // 'ozmap' | 'kml'
+    proxyOnline: null,
+    proxyMessage: '',
+    parsed: null,
+    parseError: '',
+    selectedEventIndex: -1,
+    manualMeters: '',
+    manualUnit: 'm',
+    launchCableMeters: 0,
+    extraSlackPct: 0,
+    maxSpliceDb: 0.35,
+    maxConnectorDb: 0.75,
+    // OZmap live state
+    projects: [],
+    projectsLoaded: false,
+    selectedProject: '',
+    searchQuery: '',
+    searchBusy: false,
+    searchResults: null,
+    selectedOrigin: null, // { id, kind, name, lat, lng }
+    originCables: [],
+    selectedCableId: '',
+    branchPath: [],
+    // KML offline state
+    kmlName: '',
+    kmlNetwork: null,
+    kmlCableId: '',
+    kmlReverse: false,
+    // Trace result
+    traceBusy: false,
+    traceError: '',
+    traceResult: null,
+    copyNotice: ''
+  };
+
+  let searchTimer = null;
+  let leafletPromise = null;
+  let leafletMap = null;
+
+  const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtMeters = m => {
+    const n = Number(m);
+    if (!Number.isFinite(n)) return '—';
+    return n >= 1000 ? `${(n / 1000).toFixed(3).replace('.', ',')} km (${Math.round(n).toLocaleString('pt-BR')} m)` : `${n.toFixed(1).replace('.', ',')} m`;
+  };
+  const fmtShortM = m => {
+    const n = Number(m);
+    if (!Number.isFinite(n)) return '—';
+    return n >= 1000 ? `${(n / 1000).toFixed(2).replace('.', ',')} km` : `${Math.round(n)} m`;
+  };
+
+  function getProxyBase() {
+    return String(window.VOANET_SYNC_CONFIG?.ozmap?.proxy || '/api/ozmap').replace(/\/$/, '');
+  }
+
+  function getTargetMeters() {
+    const manual = Number(String(state.manualMeters || '').replace(',', '.'));
+    if (Number.isFinite(manual) && manual > 0) {
+      return state.manualUnit === 'km' ? manual * 1000 : manual;
+    }
+    const ev = state.parsed?.events?.[state.selectedEventIndex];
+    if (ev && Number.isFinite(ev.distanceMeters)) return ev.distanceMeters;
+    return 0;
+  }
+
+  async function ozApi(path, { method = 'GET', body } = {}) {
+    const url = getProxyBase() + path;
+    const headers = { Accept: 'application/json' };
+    if (typeof googleAccessKey === 'string' && googleAccessKey) headers['X-Portal-Token'] = googleAccessKey;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok || !data?.ok) {
+      throw Error(data?.error || `Falha na consulta OZmap (HTTP ${res.status}).`);
+    }
+    return data;
+  }
+
+  async function checkProxyHealth() {
+    try {
+      const res = await fetch(getProxyBase() + '/health', { cache: 'no-store' });
+      const data = await res.json();
+      state.proxyOnline = Boolean(data?.ok && data?.configured);
+      state.proxyMessage = state.proxyOnline ? 'OZmap Demo conectado (rotas fictícias)' : 'Proxy ativo (aguardando credenciais)';
+      if (state.proxyOnline && !state.projectsLoaded && typeof googleAccessKey === 'string' && googleAccessKey) {
+        loadProjects();
+      }
+    } catch (_) {
+      state.proxyOnline = false;
+      state.proxyMessage = 'Modo offline / KML (proxy OZmap indisponível localmente)';
+      if (state.mode === 'ozmap' && !window.VOANET_SYNC_CONFIG?.demo) {
+        state.mode = 'kml';
+      }
+    }
+    render();
+  }
+
+  async function loadProjects() {
+    try {
+      const res = await ozApi('/projects');
+      state.projects = res.projects || [];
+      state.projectsLoaded = true;
+      render();
+    } catch (_) {}
+  }
+
+  async function runOzSearch() {
+    if (!state.proxyOnline) return;
+    state.searchBusy = true;
+    state.traceError = '';
+    render();
+    try {
+      const q = encodeURIComponent(state.searchQuery.trim());
+      const p = encodeURIComponent(state.selectedProject);
+      const res = await ozApi(`/search?q=${q}&project=${p}`);
+      state.searchResults = res;
+    } catch (err) {
+      state.traceError = err.message;
+    } finally {
+      state.searchBusy = false;
+      render();
+    }
+  }
+
+  async function selectOzNode(kind, id) {
+    state.traceError = '';
+    state.branchPath = [];
+    state.traceResult = null;
+    try {
+      const res = await ozApi(`/node?kind=${encodeURIComponent(kind)}&id=${encodeURIComponent(id)}`);
+      state.selectedOrigin = res.node;
+      state.originCables = res.cables || [];
+      state.selectedCableId = state.originCables[0]?.id || '';
+      render();
+    } catch (err) {
+      state.traceError = err.message;
+      render();
+    }
+  }
+
+  async function selectOzCableDirect(cableId) {
+    state.traceError = '';
+    state.branchPath = [];
+    state.traceResult = null;
+    try {
+      const res = await ozApi(`/cable?id=${encodeURIComponent(cableId)}`);
+      const c = res.cable;
+      const origin = c?.boxA || c?.boxB;
+      if (origin) {
+        await selectOzNode(origin.kind || 'box', origin.id);
+        state.selectedCableId = c.id;
+        render();
+      }
+    } catch (err) {
+      state.traceError = err.message;
+      render();
+    }
+  }
+
+  async function runTrace() {
+    const targetMeters = getTargetMeters();
+    if (!targetMeters || targetMeters <= 0) {
+      state.traceError = 'Carregue um arquivo OTDR (.SOR ou PDF) ou informe a distância em metros antes de localizar.';
+      render();
+      return;
+    }
+    state.traceBusy = true;
+    state.traceError = '';
+    render();
+    try {
+      if (state.mode === 'kml') {
+        if (!state.kmlNetwork) throw Error('Envie um arquivo KML/KMZ exportado do OZmap para localizar offline.');
+        state.traceResult = window.OTDR_ENGINE.traceKmlCable(state.kmlNetwork, state.kmlCableId, targetMeters, {
+          reverse: state.kmlReverse,
+          launchCableMeters: state.launchCableMeters,
+          extraSlackPct: state.extraSlackPct
+        });
+      } else {
+        if (!state.selectedOrigin || !state.selectedCableId) {
+          throw Error('Busque e selecione um POP/Caixa de origem e o cabo de saída no OZmap.');
+        }
+        state.traceResult = await ozApi('/trace', {
+          method: 'POST',
+          body: {
+            originKind: state.selectedOrigin.kind,
+            originId: state.selectedOrigin.id,
+            cableId: state.selectedCableId,
+            targetMeters,
+            launchCableMeters: state.launchCableMeters,
+            extraSlackPct: state.extraSlackPct,
+            branchPath: state.branchPath
+          }
+        });
+      }
+    } catch (err) {
+      state.traceError = err.message;
+    } finally {
+      state.traceBusy = false;
+      render();
+      if (state.traceResult?.point) mountInteractiveMap(state.traceResult);
+    }
+  }
+
+  function applyParsedOtdr(parsed) {
+    state.parsed = parsed;
+    state.parseError = '';
+    const primary = parsed.summary?.primaryEvent;
+    const idx = primary ? parsed.events.findIndex(e => e.number === primary.number && e.distanceMeters === primary.distanceMeters) : (parsed.events.length - 1);
+    state.selectedEventIndex = idx >= 0 ? idx : -1;
+    if (idx >= 0) {
+      state.manualMeters = String(parsed.events[idx].distanceMeters);
+      state.manualUnit = 'm';
+    }
+    if (parsed.meta?.launchCableMeters > 0 && !state.launchCableMeters) {
+      state.launchCableMeters = Math.round(parsed.meta.launchCableMeters);
+    }
+    // Sugere busca automática no OZmap com base na etiqueta/cabo do arquivo OTDR
+    const hint = (parsed.meta?.locationA || parsed.meta?.cableId || '').split(/[-_\s]+/).filter(x => x.length >= 3)[0];
+    if (hint && !state.searchQuery && state.proxyOnline) {
+      state.searchQuery = hint;
+      runOzSearch();
+    }
+    render();
+  }
+
+  async function handleOtdrFile(file) {
+    if (!file) return;
+    state.parseError = '';
+    try {
+      const name = file.name || 'otdr';
+      const lower = name.toLowerCase();
+      const buf = await file.arrayBuffer();
+      let parsed;
+      if (lower.endsWith('.sor')) {
+        parsed = window.OTDR_ENGINE.parseSorBuffer(buf, name);
+      } else if (lower.endsWith('.pdf')) {
+        const text = await window.OTDR_ENGINE.extractPdfTextBrowser(buf);
+        parsed = window.OTDR_ENGINE.parseOtdrPdfText(text, name);
+      } else {
+        const text = new TextDecoder('utf-8').decode(buf);
+        parsed = window.OTDR_ENGINE.parseOtdrPdfText(text, name);
+      }
+      parsed = window.OTDR_ENGINE.finalizeParsedOtdr(parsed, {
+        maxSpliceDb: state.maxSpliceDb,
+        maxConnectorDb: state.maxConnectorDb
+      });
+      if (!parsed.events.length) {
+        state.parseError = 'Arquivo lido, mas nenhum evento numérico foi encontrado automaticamente. Informe a distância manualmente no campo ao lado.';
+        state.parsed = parsed;
+        render();
+        return;
+      }
+      applyParsedOtdr(parsed);
+    } catch (err) {
+      state.parseError = 'Não foi possível ler o arquivo OTDR: ' + err.message;
+      render();
+    }
+  }
+
+  async function readKmzAsKml(buffer) {
+    const bytes = new Uint8Array(buffer);
+    const dv = new DataView(buffer);
+    // Localiza entrada .kml no ZIP (PK\x03\x04)
+    let pos = 0;
+    while (pos + 30 < bytes.length) {
+      if (dv.getUint32(pos, true) !== 0x04034b50) break;
+      const method = dv.getUint16(pos + 8, true);
+      const compSize = dv.getUint32(pos + 18, true);
+      const nameLen = dv.getUint16(pos + 26, true);
+      const extraLen = dv.getUint16(pos + 28, true);
+      const name = new TextDecoder('utf-8').decode(bytes.slice(pos + 30, pos + 30 + nameLen));
+      const dataStart = pos + 30 + nameLen + extraLen;
+      const dataEnd = dataStart + compSize;
+      if (name.toLowerCase().endsWith('.kml') && compSize > 0 && dataEnd <= bytes.length) {
+        const slice = bytes.slice(dataStart, dataEnd);
+        if (method === 0) return new TextDecoder('utf-8').decode(slice);
+        if (method === 8 && typeof DecompressionStream === 'function') {
+          const ds = new DecompressionStream('deflate-raw');
+          const w = ds.writable.getWriter();
+          w.write(slice);
+          w.close();
+          const out = await new Response(ds.readable).arrayBuffer();
+          return new TextDecoder('utf-8').decode(out);
+        }
+      }
+      pos = dataEnd;
+    }
+    throw Error('Não foi possível extrair o KML do arquivo KMZ.');
+  }
+
+  async function handleKmlFile(file) {
+    if (!file) return;
+    state.traceError = '';
+    try {
+      const buf = await file.arrayBuffer();
+      const kmlText = file.name.toLowerCase().endsWith('.kmz')
+        ? await readKmzAsKml(buf)
+        : new TextDecoder('utf-8').decode(buf);
+      const net = window.OTDR_ENGINE.parseKmlNetwork(kmlText);
+      if (!net.cables.length) throw Error('Nenhum cabo (LineString) encontrado no KML/KMZ.');
+      state.kmlName = file.name;
+      state.kmlNetwork = net;
+      state.kmlCableId = net.cables[0].id;
+      state.traceResult = null;
+      render();
+    } catch (err) {
+      state.traceError = err.message;
+      render();
+    }
+  }
+
+  function renderTraceSvg(parsed) {
+    const pts = parsed?.trace || [];
+    const events = parsed?.events || [];
+    if (pts.length < 2) return '';
+    const W = 780, H = 220, padL = 46, padR = 16, padT = 16, padB = 28;
+    const maxX = Math.max(...pts.map(p => p[0]), ...events.map(e => e.distanceMeters), 100);
+    const minY = Math.min(...pts.map(p => p[1]), 0);
+    const maxY = Math.max(...pts.map(p => p[1]), minY + 10);
+    const xOf = x => padL + (x / maxX) * (W - padL - padR);
+    const yOf = y => padT + (1 - (y - minY) / (maxY - minY)) * (H - padT - padB);
+    const poly = pts.map(([x, y]) => `${xOf(x).toFixed(1)},${yOf(y).toFixed(1)}`).join(' ');
+    const selEv = events[state.selectedEventIndex];
+
+    const gridX = [0, 0.25, 0.5, 0.75, 1].map(f => {
+      const xv = maxX * f, px = xOf(xv);
+      return `<line x1="${px}" y1="${padT}" x2="${px}" y2="${H - padB}" stroke="currentColor" stroke-opacity=".12" stroke-dasharray="3 3"/>
+        <text x="${px}" y="${H - 8}" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">${fmtShortM(xv)}</text>`;
+    }).join('');
+    const gridY = [0, 0.5, 1].map(f => {
+      const yv = minY + (maxY - minY) * f, py = yOf(yv);
+      return `<line x1="${padL}" y1="${py}" x2="${W - padR}" y2="${py}" stroke="currentColor" stroke-opacity=".12"/>
+        <text x="${padL - 6}" y="${py + 3}" text-anchor="end" font-size="10" fill="currentColor" opacity=".7">${yv.toFixed(0)} dB</text>`;
+    }).join('');
+    const markers = events.map((ev, idx) => {
+      const px = xOf(ev.distanceMeters);
+      const color = ev.severity === 'break' ? '#e5001c' : ev.severity === 'warn' ? '#e08b14' : '#168653';
+      const active = idx === state.selectedEventIndex;
+      return `<g data-otdr-ev="${idx}" style="cursor:pointer">
+        <line x1="${px}" y1="${padT}" x2="${px}" y2="${H - padB}" stroke="${color}" stroke-width="${active ? 2 : 1}" stroke-dasharray="${active ? '' : '2 3'}" opacity="${active ? 1 : .55}"/>
+        <circle cx="${px}" cy="${padT + 10}" r="${active ? 7 : 5}" fill="${color}" stroke="#fff" stroke-width="1.5"/>
+        <text x="${px}" y="${padT + 13}" text-anchor="middle" font-size="9" font-weight="700" fill="#fff">${ev.number}</text>
+      </g>`;
+    }).join('');
+
+    return `<div class="otdr-chart-wrap">
+      <div class="card-head" style="margin-bottom:6px">
+        <div><strong>Perfil Óptico OTDR (${escHtml(parsed.meta.source === 'SOR' ? 'Traço real .SOR' : 'Perfil reconstruído do PDF')})</strong>
+        <span class="small muted"> · Clique em um marcador para selecionar o evento</span></div>
+        ${selEv ? `<span class="otdr-sev otdr-sev-${selEv.severity}">Evento #${selEv.number}: ${fmtMeters(selEv.distanceMeters)}</span>` : ''}
+      </div>
+      <svg class="otdr-chart-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico do traço OTDR">
+        ${gridX}${gridY}
+        <polyline fill="none" stroke="#1a6498" stroke-width="2" points="${poly}"/>
+        ${markers}
+      </svg>
+    </div>`;
+  }
+
+  function renderOfflineSvgMap(container, res) {
+    const pts = res.routePoints || [];
+    if (!pts.length) {
+      container.innerHTML = '<div class="empty">Sem pontos geográficos para exibir.</div>';
+      return;
+    }
+    const lats = pts.map(p => p[0]), lngs = pts.map(p => p[1]);
+    if (res.point) { lats.push(res.point.lat); lngs.push(res.point.lng); }
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    const padLat = (maxLat - minLat) * 0.15 || 0.002;
+    const padLng = (maxLng - minLng) * 0.15 || 0.002;
+    const W = 720, H = 360;
+    const xOf = lng => 24 + ((lng - (minLng - padLng)) / ((maxLng - minLng) + padLng * 2)) * (W - 48);
+    const yOf = lat => H - 24 - ((lat - (minLat - padLat)) / ((maxLat - minLat) + padLat * 2)) * (H - 48);
+    const poly = pts.map(([lat, lng]) => `${xOf(lng).toFixed(1)},${yOf(lat).toFixed(1)}`).join(' ');
+    const boxesSvg = (res.boxesAlongRoute || []).map(b => {
+      const cx = xOf(b.lng), cy = yOf(b.lat);
+      return `<circle cx="${cx}" cy="${cy}" r="5" fill="#1a6498" stroke="#fff" stroke-width="1.5"/>
+        <text x="${cx + 7}" y="${cy + 3}" font-size="10" font-weight="700" fill="currentColor">${escHtml(b.name)}</text>`;
+    }).join('');
+    const fp = res.point ? `<circle cx="${xOf(res.point.lng)}" cy="${yOf(res.point.lat)}" r="9" fill="#e5001c" stroke="#fff" stroke-width="2.5"/>
+      <text x="${xOf(res.point.lng) + 12}" y="${yOf(res.point.lat) + 4}" font-size="12" font-weight="800" fill="#e5001c">PONTO OTDR (${fmtShortM(res.effectiveTargetMeters)})</text>` : '';
+    container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%;display:block">
+      <polyline fill="none" stroke="#1a6498" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>
+      ${boxesSvg}${fp}
+    </svg>`;
+  }
+
+  function loadLeafletOnce() {
+    if (window.L) return Promise.resolve(window.L);
+    if (leafletPromise) return leafletPromise;
+    leafletPromise = new Promise((resolve, reject) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.append(css);
+      const sc = document.createElement('script');
+      sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      sc.onload = () => window.L ? resolve(window.L) : reject(Error('Leaflet indisponível'));
+      sc.onerror = () => reject(Error('Offline'));
+      document.head.append(sc);
+    });
+    return leafletPromise;
+  }
+
+  async function mountInteractiveMap(res) {
+    const box = document.getElementById('otdr-map-container');
+    if (!box || !res?.point) return;
+    if (leafletMap) {
+      try { leafletMap.remove(); } catch (_) {}
+      leafletMap = null;
+    }
+    try {
+      const L = await loadLeafletOnce();
+      if (!box.isConnected) return;
+      box.innerHTML = '';
+      leafletMap = L.map(box).setView([res.point.lat, res.point.lng], 16);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(leafletMap);
+      if (res.routePoints?.length >= 2) {
+        const line = L.polyline(res.routePoints, { color: '#1a6498', weight: 4, opacity: 0.85 }).addTo(leafletMap);
+        leafletMap.fitBounds(line.getBounds().pad(0.18));
+      }
+      for (const b of res.boxesAlongRoute || []) {
+        L.circleMarker([b.lat, b.lng], { radius: 6, color: '#fff', weight: 2, fillColor: '#1a6498', fillOpacity: 1 })
+          .bindPopup(`<strong>${escHtml(b.name)}</strong><br>${fmtShortM(b.distMeters)} da origem`)
+          .addTo(leafletMap);
+      }
+      if (res.nearestPole) {
+        L.circleMarker([res.nearestPole.lat, res.nearestPole.lng], { radius: 5, color: '#8c5400', weight: 2, fillColor: '#ffb703', fillOpacity: 1 })
+          .bindPopup(`<strong>Poste ${escHtml(res.nearestPole.name)}</strong><br>Reserva: ${res.nearestPole.reserve || 0} m`)
+          .addTo(leafletMap);
+      }
+      L.circleMarker([res.point.lat, res.point.lng], { radius: 10, color: '#fff', weight: 3, fillColor: '#e5001c', fillOpacity: 1 })
+        .bindPopup(`<strong>Ponto OTDR (${fmtShortM(res.effectiveTargetMeters)})</strong><br>${res.point.lat}, ${res.point.lng}<br>Cabo: ${escHtml(res.cable?.name || '—')}`)
+        .addTo(leafletMap)
+        .openPopup();
+    } catch (_) {
+      renderOfflineSvgMap(box, res);
+    }
+  }
+
+  function buildWhatsAppSummary(res) {
+    const ev = state.parsed?.events?.[state.selectedEventIndex];
+    const lines = [
+      `*OCORRÊNCIA OTDR + OZmap · InfraTools*`,
+      `• Evento: ${ev ? `#${ev.number} (${ev.diagnosis})` : 'Distância informada'}`,
+      `• Distância OTDR: ${fmtMeters(res.rawTargetMeters)}${res.launchCableMeters ? ` (bobina ${res.launchCableMeters} m → útil ${fmtMeters(res.effectiveTargetMeters)})` : ''}`,
+      `• Cabo: ${res.cable?.name || '—'}${res.cable?.fiberNumber ? ` (${res.cable.fiberNumber} FO)` : ''}`,
+      res.prevBox ? `• Caixa anterior: ${res.prevBox.name} (a ${fmtShortM(res.prevBox.distanceFromPointMeters)} atrás)` : '',
+      res.nextBox ? `• Próxima caixa: ${res.nextBox.name} (a ${fmtShortM(res.nextBox.distanceToPointMeters)} à frente)` : '',
+      res.nearestPole ? `• Poste mais próximo: ${res.nearestPole.name} (${res.nearestPole.distanceFromPointMeters} m${res.nearestPole.reserve ? `, reserva ${res.nearestPole.reserve} m` : ''})` : '',
+      res.point?.inReserve ? `• Obs.: ${res.point.reserveNote}` : '',
+      `• Coordenadas: ${res.point.lat}, ${res.point.lng}`,
+      `• Google Maps: ${res.googleMapsUrl}`,
+      `• Waze: ${res.wazeUrl}`
+    ].filter(Boolean);
+    return lines.join('\n');
+  }
+
+  async function exportOtdrPdf(res) {
+    if (!res?.point) return;
+    const loader = () => window.PDFLib
+      ? Promise.resolve(window.PDFLib)
+      : new Promise((ok, fail) => {
+        const s = document.createElement('script');
+        s.src = './vendor/pdf-lib-1.17.1.min.js';
+        s.onload = () => ok(window.PDFLib);
+        s.onerror = () => fail(Error('Biblioteca PDF indisponível.'));
+        document.head.append(s);
+      });
+    const { PDFDocument, StandardFonts, rgb } = await loader();
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([595.28, 841.89]);
+    const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+    const reg = await doc.embedFont(StandardFonts.Helvetica);
+    const draw = (txt, x, y, size = 10, font = reg, color = rgb(0.1, 0.14, 0.2)) => {
+      const safe = String(txt ?? '').replace(/[^\x20-\xFF]/g, ' ');
+      page.drawText(safe, { x, y, size, font, color });
+    };
+    draw('InfraTools — Relatório de Localização OTDR + OZmap', 44, 795, 14, bold, rgb(0.78, 0.05, 0.14));
+    draw('Gerado em ' + new Date().toLocaleString('pt-BR'), 44, 778, 9, reg, rgb(0.4, 0.45, 0.52));
+    page.drawLine({ start: { x: 44, y: 768 }, end: { x: 551, y: 768 }, thickness: 1, color: rgb(0.86, 0.89, 0.93) });
+
+    let y = 744;
+    const rows = [
+      ['Arquivo / Origem', state.parsed?.meta?.fileName || 'Entrada manual'],
+      ['Equipamento / Formato', [state.parsed?.meta?.supplier, state.parsed?.meta?.model, state.parsed?.meta?.format].filter(Boolean).join(' · ') || '—'],
+      ['Comprimento de onda / IOR', `${state.parsed?.meta?.wavelengthNm || '—'} nm · IOR ${state.parsed?.meta?.ior || '—'}`],
+      ['Distância OTDR / Útil', `${fmtMeters(res.rawTargetMeters)} · Útil: ${fmtMeters(res.effectiveTargetMeters)} (bobina ${res.launchCableMeters} m)`],
+      ['Cabo localizado', `${res.cable?.name || '—'} (${res.cable?.fiberNumber || '—'} FO · ${fmtShortM(res.cable?.lengthMeters)})`],
+      ['Coordenadas GPS', `${res.point.lat}, ${res.point.lng}`],
+      ['Caixa anterior', res.prevBox ? `${res.prevBox.name} (+${fmtShortM(res.prevBox.distanceFromPointMeters)})` : '—'],
+      ['Caixa posterior', res.nextBox ? `${res.nextBox.name} (-${fmtShortM(res.nextBox.distanceToPointMeters)})` : '—'],
+      ['Poste mais próximo', res.nearestPole ? `${res.nearestPole.name} (${res.nearestPole.distanceFromPointMeters} m · reserva ${res.nearestPole.reserve || 0} m)` : '—'],
+      ['Reservas no trecho', `${res.totalReserveMeters || 0} m`],
+      ['Google Maps', res.googleMapsUrl]
+    ];
+    for (const [k, v] of rows) {
+      draw(k + ':', 44, y, 9.5, bold);
+      draw(v, 195, y, 9.5, reg);
+      y -= 20;
+    }
+    if (state.parsed?.events?.length) {
+      y -= 10;
+      draw('Eventos detectados no OTDR:', 44, y, 11, bold, rgb(0.1, 0.25, 0.45));
+      y -= 18;
+      for (const ev of state.parsed.events.slice(0, 18)) {
+        draw(`#${ev.number}  ${fmtShortM(ev.distanceMeters).padEnd(11)}  Perda: ${ev.lossDb ?? '—'} dB  Refl: ${ev.reflectanceDb ?? '—'} dB  ${ev.diagnosis}`, 44, y, 8.5, ev.severity === 'break' || ev.severity === 'warn' ? bold : reg);
+        y -= 14;
+        if (y < 60) break;
+      }
+    }
+    const bytes = await doc.save();
+    const blob = new Blob([bytes], { type: 'application/pdf' });
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url;
+    a.download = `OTDR-OZmap-${new Date().toISOString().slice(0, 10)}.pdf`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  }
+
+  function render() {
+    const pane = document.getElementById('portal-otdr-pane');
+    if (!pane || pane.hidden) return;
+    const p = state.parsed;
+    const targetM = getTargetMeters();
+    const effectivePreview = Math.max(0, targetM - state.launchCableMeters) * (1 - state.extraSlackPct / 100);
+    const res = state.traceResult;
+
+    pane.innerHTML = `<div class="otdr-shell">
+      <header class="otdr-hero">
+        <div>
+          <div class="eyebrow">Engenharia Óptica · Campo &amp; NOC</div>
+          <h1>OTDR + OZmap · Localizador de Rompimento</h1>
+          <p>Envie o arquivo <strong>.SOR</strong> ou <strong>PDF do OTDR</strong> (VIAVI, Yokogawa AQ1000, portátil 1625 nm) para diagnosticar atenuações e localizar o ponto exato, caixas e postes no OZmap.</p>
+        </div>
+        <div class="otdr-status-pill ${state.proxyOnline ? 'ok' : 'warn'}">
+          ${state.proxyOnline === null ? 'Verificando OZmap…' : escHtml(state.proxyMessage)}
+        </div>
+      </header>
+
+      <div class="otdr-grid-2">
+        <section class="card">
+          <div class="card-head">
+            <div><h2>1. Arquivo OTDR ou Distância</h2><p class="muted small">Leitura local instantânea no navegador (funciona offline em campo).</p></div>
+            ${p ? '<button type="button" class="btn tiny" data-otdr-clear>Limpar</button>' : ''}
+          </div>
+          <label class="otdr-dropzone" id="otdr-dropzone">
+            <input type="file" id="otdr-file-input" accept=".sor,.pdf,.txt,.csv">
+            <div style="font-size:26px" aria-hidden="true">📡</div>
+            <strong>Clique ou arraste o arquivo do OTDR (.SOR ou .PDF)</strong>
+            <span class="small muted">Compatível com Telcordia SR-4731 (.SOR) e relatórios PDF VIAVI, Yokogawa AQ1000 e 1625 nm</span>
+          </label>
+          ${state.parseError ? `<p class="notice" role="alert">${escHtml(state.parseError)}</p>` : ''}
+
+          <div class="grid" style="margin-top:14px">
+            <div class="field">
+              <label for="otdr-manual-dist">Distância alvo do evento</label>
+              <div style="display:flex;gap:6px">
+                <input id="otdr-manual-dist" type="number" step="0.01" min="0" value="${escHtml(state.manualMeters)}" placeholder="Ex.: 13080.18">
+                <select id="otdr-manual-unit" style="width:76px;flex:none">
+                  <option value="m" ${state.manualUnit === 'm' ? 'selected' : ''}>m</option>
+                  <option value="km" ${state.manualUnit === 'km' ? 'selected' : ''}>km</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="otdr-launch">Bobina de lançamento (m)</label>
+              <input id="otdr-launch" type="number" step="1" min="0" value="${state.launchCableMeters}">
+              <div class="otdr-presets">
+                ${[0, 150, 500, 1000].map(v => `<button type="button" class="${state.launchCableMeters === v ? 'active' : ''}" data-otdr-launch="${v}">${v} m</button>`).join('')}
+              </div>
+            </div>
+          </div>
+
+          <details style="margin-top:12px">
+            <summary class="small muted" style="cursor:pointer;font-weight:700">Ajustes finos de engenharia (limiares de atenuação e fator de folga)</summary>
+            <div class="grid3" style="margin-top:10px">
+              <div class="field"><label for="otdr-splice-max">Alerta fusão (dB)</label><input id="otdr-splice-max" type="number" step="0.05" value="${state.maxSpliceDb}"></div>
+              <div class="field"><label for="otdr-conn-max">Alerta conector (dB)</label><input id="otdr-conn-max" type="number" step="0.05" value="${state.maxConnectorDb}"></div>
+              <div class="field"><label for="otdr-slack-pct">Ajuste folga (%)</label><input id="otdr-slack-pct" type="number" step="0.5" value="${state.extraSlackPct}"></div>
+            </div>
+          </details>
+          ${targetM > 0 ? `<p class="small muted" style="margin:12px 0 0">Distância útil calculada na rede: <strong>${fmtMeters(effectivePreview)}</strong></p>` : ''}
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div><h2>2. Origem e Cabo no OZmap</h2><p class="muted small">Escolha o POP ou Caixa onde o OTDR foi conectado.</p></div>
+          </div>
+          <div class="otdr-mode-tabs" role="tablist">
+            <button type="button" role="tab" aria-selected="${state.mode === 'ozmap'}" class="${state.mode === 'ozmap' ? 'active' : ''}" data-otdr-mode="ozmap">OZmap ao vivo</button>
+            <button type="button" role="tab" aria-selected="${state.mode === 'kml'}" class="${state.mode === 'kml' ? 'active' : ''}" data-otdr-mode="kml">KML / KMZ Offline</button>
+          </div>
+
+          ${state.mode === 'ozmap' ? `
+            <div class="grid">
+              <div class="field">
+                <label for="otdr-project">Projeto OZmap (opcional)</label>
+                <select id="otdr-project">
+                  <option value="">Todos os projetos (${state.projects.length})</option>
+                  ${state.projects.map(pr => `<option value="${escHtml(pr.id)}" ${state.selectedProject === pr.id ? 'selected' : ''}>${escHtml(pr.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
+                <label for="otdr-oz-search">Buscar POP, Caixa (CEO/CTO) ou Cabo</label>
+                <div style="display:flex;gap:6px">
+                  <input id="otdr-oz-search" type="search" value="${escHtml(state.searchQuery)}" placeholder="Ex.: POP-UR, CEO-001, FEEDER">
+                  <button type="button" class="btn tiny primary" data-otdr-search ${state.searchBusy || !state.proxyOnline ? 'disabled' : ''}>${state.searchBusy ? '…' : 'Buscar'}</button>
+                </div>
+              </div>
+            </div>
+
+            ${state.searchResults ? `<div class="otdr-search-results">
+              ${[
+                ...(state.searchResults.pops || []).map(x => ({ ...x, badge: 'POP' })),
+                ...(state.searchResults.boxes || []).map(x => ({ ...x, badge: 'CAIXA' })),
+                ...(state.searchResults.cables || []).map(x => ({ ...x, kind: 'cable', badge: 'CABO' }))
+              ].slice(0, 30).map(item => `<button type="button" class="otdr-search-item ${state.selectedOrigin?.id === item.id ? 'active' : ''}" data-otdr-pick-kind="${item.kind}" data-otdr-pick-id="${escHtml(item.id)}">
+                <span><strong>${escHtml(item.name)}</strong><br><small class="muted">${item.kind === 'cable' ? `${fmtShortM(item.lengthMeters)} · ${item.fiberNumber || '—'} FO` : `${item.cablesCount || 0} cabo(s) conectado(s)`}</small></span>
+                <span class="otdr-search-kind">${item.badge}</span>
+              </button>`).join('') || '<p class="small muted" style="padding:12px;margin:0">Nenhum POP, caixa ou cabo encontrado para esse filtro.</p>'}
+            </div>` : '<p class="small muted" style="margin:8px 0">Digite o nome do POP, CEO, CTO ou cabo e clique em Buscar.</p>'}
+
+            ${state.selectedOrigin ? `<div style="margin-top:12px">
+              <p class="small"><strong>Origem selecionada:</strong> ${escHtml(state.selectedOrigin.name)} <span class="otdr-search-kind">${state.selectedOrigin.kind.toUpperCase()}</span></p>
+              <div class="field" style="margin-top:8px">
+                <label for="otdr-cable-select">Cabo de saída / sentido</label>
+                <select id="otdr-cable-select">
+                  ${state.originCables.map(c => `<option value="${escHtml(c.id)}" ${state.selectedCableId === c.id ? 'selected' : ''}>${escHtml(c.name)} · ${fmtShortM(c.lengthMeters)} · ${c.fiberNumber || '—'} FO → ${escHtml(c.otherEndName)}</option>`).join('') || '<option value="">Nenhum cabo conectado neste ponto</option>'}
+                </select>
+              </div>
+            </div>` : ''}
+          ` : `
+            <div class="field">
+              <label for="otdr-kml-input">Arquivo KML ou KMZ exportado do OZmap</label>
+              <input id="otdr-kml-input" type="file" accept=".kml,.kmz">
+              <small class="muted">${state.kmlName ? `Carregado: ${escHtml(state.kmlName)} (${state.kmlNetwork?.cables.length || 0} cabos, ${state.kmlNetwork?.boxes.length || 0} caixas)` : 'Funciona 100% offline mesmo sem conexão com o servidor OZmap.'}</small>
+            </div>
+            ${state.kmlNetwork ? `<div class="grid" style="margin-top:10px">
+              <div class="field">
+                <label for="otdr-kml-cable">Cabo no KML</label>
+                <select id="otdr-kml-cable">
+                  ${state.kmlNetwork.cables.map(c => `<option value="${escHtml(c.id)}" ${state.kmlCableId === c.id ? 'selected' : ''}>${escHtml(c.name)} (${fmtShortM(c.lengthMeters)})</option>`).join('')}
+                </select>
+              </div>
+              <div class="field" style="justify-content:end">
+                <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="otdr-kml-reverse" ${state.kmlReverse ? 'checked' : ''} style="width:auto"> Inverter sentido (B → A)</label>
+              </div>
+            </div>` : ''}
+          `}
+
+          ${state.traceError ? `<p class="notice" role="alert" style="margin-top:12px">${escHtml(state.traceError)}</p>` : ''}
+          <div class="btnrow" style="margin-top:14px">
+            <button type="button" class="btn primary" data-otdr-trace ${state.traceBusy ? 'disabled' : ''}>${state.traceBusy ? 'Rastreando rota óptica…' : '📍 Localizar rompimento / evento'}</button>
+          </div>
+        </section>
+      </div>
+
+      ${res ? `<section class="card" style="margin-top:16px">
+        <div class="otdr-result-banner ${res.exceededRoute ? 'exceeded' : ''}">
+          <div class="card-head" style="margin-bottom:8px">
+            <div>
+              <div class="eyebrow">${res.exceededRoute ? 'Fim da rota mapeada atingido' : 'Localização exata encontrada'}</div>
+              <h2 style="margin:4px 0">${res.cable?.name ? escHtml(res.cable.name) : 'Trecho óptico'} · ${fmtMeters(res.effectiveTargetMeters)}</h2>
+              ${res.point?.inReserve ? `<p class="small"><strong>⚠ ${escHtml(res.point.reserveNote)}</strong></p>` : ''}
+              ${res.exceededRoute ? `<p class="small">A distância excedeu em <strong>${fmtShortM(res.remainingMeters)}</strong> o fim do cabo selecionado. Confira as bifurcações de CEO abaixo ou a bobina de lançamento.</p>` : ''}
+            </div>
+            ${res.point ? `<div class="otdr-coords">${res.point.lat}, ${res.point.lng}</div>` : ''}
+          </div>
+          <div class="otdr-box-pair">
+            <div class="otdr-box-card">
+              <small>Caixa / POP anterior</small>
+              <strong>${escHtml(res.prevBox?.name || '—')}</strong>
+              <span class="small muted">${res.prevBox ? `${fmtShortM(res.prevBox.distanceFromPointMeters)} antes do evento` : '—'}</span>
+            </div>
+            <div class="otdr-box-card">
+              <small>Próxima caixa</small>
+              <strong>${escHtml(res.nextBox?.name || '—')}</strong>
+              <span class="small muted">${res.nextBox ? `${fmtShortM(res.nextBox.distanceToPointMeters)} após o evento` : '—'}</span>
+            </div>
+            <div class="otdr-box-card">
+              <small>Poste mais próximo &amp; reservas</small>
+              <strong>${escHtml(res.nearestPole?.name || 'Trecho entre postes')}</strong>
+              <span class="small muted">${res.nearestPole ? `A ${res.nearestPole.distanceFromPointMeters} m · reserva ${res.nearestPole.reserve || 0} m` : `Reservas no trajeto: ${res.totalReserveMeters || 0} m`}</span>
+            </div>
+          </div>
+          <div class="btnrow">
+            ${res.googleMapsUrl ? `<a class="btn primary tiny" href="${escHtml(res.googleMapsUrl)}" target="_blank" rel="noopener noreferrer">🗺 Abrir no Google Maps</a>` : ''}
+            ${res.wazeUrl ? `<a class="btn tiny" href="${escHtml(res.wazeUrl)}" target="_blank" rel="noopener noreferrer">🚗 Rota no Waze</a>` : ''}
+            ${res.ozmapUrl ? `<a class="btn tiny" href="${escHtml(res.ozmapUrl)}" target="_blank" rel="noopener noreferrer">🌐 Abrir OZmap</a>` : ''}
+            <button type="button" class="btn tiny" data-otdr-copy-wa>📋 Copiar p/ WhatsApp</button>
+            <button type="button" class="btn tiny" data-otdr-export-pdf>📄 Exportar PDF</button>
+          </div>
+          ${state.copyNotice ? `<p class="small muted" role="status" style="margin:8px 0 0">${escHtml(state.copyNotice)}</p>` : ''}
+        </div>
+
+        <div id="otdr-map-container" class="otdr-map-box"></div>
+
+        ${res.junctions?.length ? `<div class="otdr-junction-list">
+          <h3 style="margin:8px 0 0">Bifurcações atravessadas (troque o cabo de saída de uma CEO se necessário)</h3>
+          ${res.junctions.map(j => `<div class="otdr-junction">
+            <strong>${escHtml(j.boxName)}</strong> <span class="small muted">(${fmtShortM(j.distMeters)} da origem · ${j.alternatives.length} saída(s))</span>
+            <select data-otdr-junction="${j.hopIndex}">
+              ${j.alternatives.map(alt => `<option value="${escHtml(alt.id)}" ${alt.id === j.chosenCableId ? 'selected' : ''}>${escHtml(alt.name)} · ${fmtShortM(alt.lengthMeters)} · ${alt.fiberNumber || '—'} FO → ${escHtml(alt.targetName)}</option>`).join('')}
+            </select>
+          </div>`).join('')}
+        </div>` : ''}
+      </section>` : ''}
+
+      ${p ? `<section class="card" style="margin-top:16px">
+        <div class="card-head">
+          <div>
+            <h2>3. Diagnóstico do Arquivo OTDR</h2>
+            <p class="muted small">${escHtml(p.meta.fileName)} · ${escHtml(p.meta.format)}${p.meta.cableId ? ` · Cabo/Etiqueta: <strong>${escHtml(p.meta.cableId)}</strong>` : ''}${p.meta.fiberId ? ` · Fibra: <strong>${escHtml(p.meta.fiberId)}</strong>` : ''}</p>
+          </div>
+        </div>
+        <div class="otdr-kpis">
+          <div class="otdr-kpi"><strong>${p.meta.wavelengthNm ? p.meta.wavelengthNm + ' nm' : '—'}</strong><span>Comp. de onda</span></div>
+          <div class="otdr-kpi"><strong>${p.meta.ior || '—'}</strong><span>IOR</span></div>
+          <div class="otdr-kpi"><strong>${fmtShortM(p.summary.fiberLengthMeters)}</strong><span>Extensão total</span></div>
+          <div class="otdr-kpi"><strong>${p.meta.totalLossDb !== null ? p.meta.totalLossDb + ' dB' : '—'}</strong><span>Perda total</span></div>
+          <div class="otdr-kpi ${p.summary.breakCount ? 'crit' : 'ok'}"><strong>${p.summary.breakCount}</strong><span>Rompimento / Fim</span></div>
+          <div class="otdr-kpi ${p.summary.highAttenuationCount ? 'warn' : 'ok'}"><strong>${p.summary.highAttenuationCount}</strong><span>Altas atenuações</span></div>
+        </div>
+
+        ${renderTraceSvg(p)}
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Distância</th><th>Seção</th><th>Perda (dB)</th><th>Refletância</th><th>Inclinação</th><th>Diagnóstico</th><th>Ação</th></tr></thead>
+            <tbody>
+              ${p.events.map((ev, idx) => `<tr class="otdr-ev-row ${idx === state.selectedEventIndex ? 'selected' : ''}" data-otdr-ev="${idx}">
+                <td><strong>${ev.number}</strong></td>
+                <td>${fmtMeters(ev.distanceMeters)}</td>
+                <td>${ev.segmentMeters !== null ? fmtShortM(ev.segmentMeters) : '—'}</td>
+                <td>${ev.lossDb !== null ? ev.lossDb.toFixed(3) : '—'}</td>
+                <td>${ev.reflectanceDb !== null ? ev.reflectanceDb.toFixed(2) + ' dB' : '—'}</td>
+                <td>${ev.slopeDbKm !== null ? ev.slopeDbKm.toFixed(3) + ' dB/km' : '—'}</td>
+                <td><span class="otdr-sev otdr-sev-${ev.severity}">${escHtml(ev.diagnosis)}</span></td>
+                <td><button type="button" class="btn tiny" data-otdr-locate-ev="${idx}">Usar distância</button></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </section>` : ''}
+    </div>`;
+
+    if (res?.point) mountInteractiveMap(res);
+  }
+
+  function bindEvents() {
+    const pane = document.getElementById('portal-otdr-pane');
+    if (!pane || pane.dataset.otdrBound) return;
+    pane.dataset.otdrBound = '1';
+
+    pane.addEventListener('change', event => {
+      const t = event.target;
+      if (t.id === 'otdr-file-input') { handleOtdrFile(t.files?.[0]); return; }
+      if (t.id === 'otdr-kml-input') { handleKmlFile(t.files?.[0]); return; }
+      if (t.id === 'otdr-manual-unit') { state.manualUnit = t.value; render(); return; }
+      if (t.id === 'otdr-project') { state.selectedProject = t.value; runOzSearch(); return; }
+      if (t.id === 'otdr-cable-select') { state.selectedCableId = t.value; state.branchPath = []; return; }
+      if (t.id === 'otdr-kml-cable') { state.kmlCableId = t.value; return; }
+      if (t.id === 'otdr-kml-reverse') { state.kmlReverse = t.checked; return; }
+      if (t.id === 'otdr-splice-max' || t.id === 'otdr-conn-max') {
+        state.maxSpliceDb = Number(document.getElementById('otdr-splice-max')?.value) || 0.35;
+        state.maxConnectorDb = Number(document.getElementById('otdr-conn-max')?.value) || 0.75;
+        if (state.parsed) {
+          state.parsed = window.OTDR_ENGINE.finalizeParsedOtdr(state.parsed, {
+            maxSpliceDb: state.maxSpliceDb, maxConnectorDb: state.maxConnectorDb
+          });
+          render();
+        }
+        return;
+      }
+      if (t.id === 'otdr-slack-pct') { state.extraSlackPct = Number(t.value) || 0; render(); return; }
+      if (t.dataset.otdrJunction !== undefined) {
+        const hopIdx = Number(t.dataset.otdrJunction);
+        state.branchPath = state.branchPath.slice(0, hopIdx);
+        state.branchPath[hopIdx] = t.value;
+        runTrace();
+      }
+    });
+
+    pane.addEventListener('input', event => {
+      const t = event.target;
+      if (t.id === 'otdr-manual-dist') { state.manualMeters = t.value; return; }
+      if (t.id === 'otdr-launch') { state.launchCableMeters = Math.max(0, Number(t.value) || 0); return; }
+      if (t.id === 'otdr-oz-search') {
+        state.searchQuery = t.value;
+        if (searchTimer) clearTimeout(searchTimer);
+        if (state.searchQuery.trim().length >= 2) {
+          searchTimer = setTimeout(runOzSearch, 420);
+        }
+      }
+    });
+
+    pane.addEventListener('click', event => {
+      const modeBtn = event.target.closest('[data-otdr-mode]');
+      if (modeBtn) { state.mode = modeBtn.dataset.otdrMode; state.traceError = ''; render(); return; }
+
+      const launchBtn = event.target.closest('[data-otdr-launch]');
+      if (launchBtn) { state.launchCableMeters = Number(launchBtn.dataset.otdrLaunch) || 0; render(); return; }
+
+      if (event.target.closest('[data-otdr-clear]')) {
+        state.parsed = null; state.parseError = ''; state.selectedEventIndex = -1; state.traceResult = null; render(); return;
+      }
+      if (event.target.closest('[data-otdr-search]')) { runOzSearch(); return; }
+      if (event.target.closest('[data-otdr-trace]')) { runTrace(); return; }
+
+      const pick = event.target.closest('[data-otdr-pick-id]');
+      if (pick) {
+        if (pick.dataset.otdrPickKind === 'cable') selectOzCableDirect(pick.dataset.otdrPickId);
+        else selectOzNode(pick.dataset.otdrPickKind, pick.dataset.otdrPickId);
+        return;
+      }
+
+      const locEv = event.target.closest('[data-otdr-locate-ev]');
+      if (locEv) {
+        const idx = Number(locEv.dataset.otdrLocateEv);
+        const ev = state.parsed?.events?.[idx];
+        if (ev) {
+          state.selectedEventIndex = idx;
+          state.manualMeters = String(ev.distanceMeters);
+          state.manualUnit = 'm';
+          render();
+          if ((state.mode === 'ozmap' && state.selectedOrigin && state.selectedCableId) || (state.mode === 'kml' && state.kmlNetwork)) {
+            runTrace();
+          }
+        }
+        return;
+      }
+
+      const evEl = event.target.closest('[data-otdr-ev]');
+      if (evEl) {
+        const idx = Number(evEl.dataset.otdrEv);
+        const ev = state.parsed?.events?.[idx];
+        if (ev) {
+          state.selectedEventIndex = idx;
+          state.manualMeters = String(ev.distanceMeters);
+          state.manualUnit = 'm';
+          render();
+        }
+        return;
+      }
+
+      if (event.target.closest('[data-otdr-copy-wa]') && state.traceResult) {
+        const msg = buildWhatsAppSummary(state.traceResult);
+        navigator.clipboard?.writeText(msg).then(() => {
+          state.copyNotice = 'Resumo copiado! Cole diretamente no WhatsApp da equipe de campo.';
+          render();
+        }).catch(() => {
+          state.copyNotice = 'Não foi possível copiar automaticamente.';
+          render();
+        });
+        return;
+      }
+
+      if (event.target.closest('[data-otdr-export-pdf]') && state.traceResult) {
+        exportOtdrPdf(state.traceResult).catch(err => {
+          state.traceError = err.message;
+          render();
+        });
+      }
+    });
+
+    pane.addEventListener('dragover', e => {
+      const dz = e.target.closest('#otdr-dropzone');
+      if (!dz) return;
+      e.preventDefault();
+      dz.classList.add('dragover');
+    });
+    pane.addEventListener('dragleave', e => {
+      const dz = e.target.closest('#otdr-dropzone');
+      if (dz) dz.classList.remove('dragover');
+    });
+    pane.addEventListener('drop', e => {
+      const dz = e.target.closest('#otdr-dropzone');
+      if (!dz) return;
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      handleOtdrFile(e.dataTransfer?.files?.[0]);
+    });
+  }
+
+  window.mountOtdrModule = function mountOtdrModule() {
+    bindEvents();
+    if (!state.mounted) {
+      state.mounted = true;
+      checkProxyHealth();
+    }
+    render();
+  };
+
+  window.resetOtdrModule = function resetOtdrModule() {
+    state.projects = [];
+    state.projectsLoaded = false;
+    state.searchResults = null;
+    state.selectedOrigin = null;
+    state.originCables = [];
+    state.selectedCableId = '';
+    state.branchPath = [];
+    state.traceResult = null;
+    state.traceError = '';
+    state.mounted = false;
+    if (leafletMap) {
+      try { leafletMap.remove(); } catch (_) {}
+      leafletMap = null;
+    }
+  };
+})();

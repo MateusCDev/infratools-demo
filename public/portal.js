@@ -7,6 +7,7 @@
   const fleetStatus = document.getElementById('portal-fleet-status');
   const assetsPane = document.getElementById('portal-assets-pane');
   const fttxPane = document.getElementById('portal-fttx-pane');
+  const otdrPane = document.getElementById('portal-otdr-pane');
   const fibraPane = document.getElementById('portal-fibra-pane');
   const navigation = document.querySelector('.portal-tabs');
   const brand = document.querySelector('.portal-brand');
@@ -19,6 +20,7 @@
     ativos: ['Ativos', 'Acompanhe saúde operacional, ranking de POPs críticos, séries e patrimônios.'],
     frota: ['Frota', 'Acompanhe veículos, checklists e movimentações.'],
     fttx: ['Levantamento FTTx', 'Estime materiais e custos de rede e exporte a lista para o almoxarifado.'],
+    otdr: ['OTDR + OZmap', 'Analise arquivos .SOR/PDF do OTDR e localize rompimentos e atenuações no mapa.'],
     fibra: ['Fibra Import', 'Prepare arquivos KML e KMZ para importação no OZmap.']
   };
   const scrollPositions = {};
@@ -56,7 +58,7 @@
       <section id="overview-onboarding" class="overview-section overview-onboarding" aria-label="${manager ? 'Governança e ações rápidas' : 'Guia rápido de início'}"></section>
       <section class="overview-section" aria-labelledby="overview-modules-title">
         <h2 id="overview-modules-title">Módulos</h2>
-        <div class="overview-modules">${(manager ? Object.keys(modules) : ['inspecoes','fibra']).map(overviewModule).join('')}</div>
+        <div class="overview-modules">${(manager ? Object.keys(modules) : ['inspecoes','otdr','fibra']).map(overviewModule).join('')}</div>
       </section>
       <section class="overview-section overview-activity" aria-labelledby="overview-activity-title">
         <div class="overview-section-heading">
@@ -185,13 +187,15 @@
     const showAssets = module === 'ativos' && signedIn;
     const showFleet = module === 'frota' && signedIn;
     const showFttx = module === 'fttx' && signedIn;
+    const showOtdr = module === 'otdr' && signedIn;
     const showFibra = module === 'fibra' && signedIn;
     const manager = googleUser?.role === 'GESTAO';
-    app.hidden = showOverview || showAssets || showFleet || showFttx || showFibra;
+    app.hidden = showOverview || showAssets || showFleet || showFttx || showOtdr || showFibra;
     overview.hidden = !showOverview;
     if (assetsPane) assetsPane.hidden = !showAssets;
     fleetPane.hidden = !showFleet;
     fttxPane.hidden = !showFttx;
+    if (otdrPane) otdrPane.hidden = !showOtdr;
     fibraPane.hidden = !showFibra;
     signOut.hidden = !signedIn;
     navigation.hidden = isGoogleMode() && !signedIn;
@@ -369,7 +373,7 @@
     const tag = event.target?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
     if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'k') {
-      const searchEl = document.getElementById('ad-search-input') || document.getElementById('google-history-search') || document.getElementById('fttx-search');
+      const searchEl = document.getElementById('ad-search-input') || document.getElementById('google-history-query') || document.getElementById('fttx-search');
       if (searchEl && !searchEl.closest('[hidden]')) {
         event.preventDefault();
         searchEl.focus();
@@ -379,7 +383,7 @@
     }
     if (typing) return;
     if (event.key === '/') {
-      const searchEl = document.getElementById('ad-search-input') || document.getElementById('google-history-search') || document.getElementById('fttx-search');
+      const searchEl = document.getElementById('ad-search-input') || document.getElementById('google-history-query') || document.getElementById('fttx-search');
       if (searchEl && !searchEl.closest('[hidden]')) {
         event.preventDefault();
         searchEl.focus();
@@ -391,7 +395,7 @@
       openPortalHelp();
       return;
     }
-    if (event.altKey && /^[1-6]$/.test(event.key) && isGoogleMode() && googleUser) {
+    if (event.altKey && /^[1-7]$/.test(event.key) && isGoogleMode() && googleUser) {
       const visibleLinks = [...(navigation?.querySelectorAll?.('a[data-module]') || [])].filter(a => !a.hidden);
       const chosen = visibleLinks[Number(event.key) - 1];
       if (chosen) {
@@ -411,6 +415,8 @@
         assetsPane?.replaceChildren();
         if (typeof resetAssetsDashboard === 'function') resetAssetsDashboard();
         fttxPane.replaceChildren();
+        otdrPane?.replaceChildren();
+        if (typeof resetOtdrModule === 'function') resetOtdrModule();
         fibraFrame?.remove();
         fibraFrame = null;
         overview.replaceChildren();

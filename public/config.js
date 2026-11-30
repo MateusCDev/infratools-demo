@@ -9,5 +9,9 @@ window.VOANET_SYNC_CONFIG = {
   },
   fleet: {
     endpoint: 'https://script.google.com/macros/s/DEMO_INFRATOOLS_FLEET/exec'
+  },
+  ozmap: {
+    proxy: '/api/ozmap',
+    webUrl: ''
   }
 };
