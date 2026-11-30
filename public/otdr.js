@@ -21,6 +21,8 @@
     projectsLoaded: false,
     selectedProject: '',
     searchQuery: '',
+    searchKind: 'all', // 'all' | 'pop' | 'ceo' | 'box' | 'cable'
+    searchPage: 1,
     searchBusy: false,
     searchResults: null,
     selectedOrigin: null, // { id, kind, name, lat, lng }
@@ -94,7 +96,8 @@
       state.proxyOnline = Boolean(data?.ok && data?.configured);
       state.proxyMessage = state.proxyOnline ? 'OZmap Demo conectado (rotas fictícias)' : 'Proxy ativo (aguardando credenciais)';
       if (state.proxyOnline && !state.projectsLoaded && typeof googleAccessKey === 'string' && googleAccessKey) {
-        loadProjects();
+        await loadProjects();
+        if (!state.searchResults) runOzSearch({ reset: true });
       }
     } catch (_) {
       state.proxyOnline = false;
@@ -115,21 +118,49 @@
     } catch (_) {}
   }
 
-  async function runOzSearch() {
+  async function runOzSearch({ reset = true } = {}) {
     if (!state.proxyOnline) return;
+    const nextPage = reset ? 1 : (state.searchPage + 1);
     state.searchBusy = true;
     state.traceError = '';
+    const activeEl = document.activeElement;
+    const keepFocus = activeEl?.id === 'otdr-oz-search';
+    const selStart = keepFocus ? activeEl.selectionStart : null;
+    const selEnd = keepFocus ? activeEl.selectionEnd : null;
     render();
     try {
       const q = encodeURIComponent(state.searchQuery.trim());
       const p = encodeURIComponent(state.selectedProject);
-      const res = await ozApi(`/search?q=${q}&project=${p}`);
-      state.searchResults = res;
+      const k = encodeURIComponent(state.searchKind);
+      const res = await ozApi(`/search?q=${q}&project=${p}&kind=${k}&page=${nextPage}`);
+      state.searchPage = nextPage;
+      if (reset || !state.searchResults) {
+        state.searchResults = res;
+      } else {
+        const merge = (prev, next) => {
+          const seen = new Set((prev || []).map(x => x.id));
+          return [...(prev || []), ...(next || []).filter(x => !seen.has(x.id))];
+        };
+        state.searchResults = {
+          ...res,
+          pops: merge(state.searchResults.pops, res.pops),
+          ceos: merge(state.searchResults.ceos, res.ceos),
+          boxes: merge(state.searchResults.boxes, res.boxes),
+          cables: merge(state.searchResults.cables, res.cables)
+        };
+      }
     } catch (err) {
       state.traceError = err.message;
     } finally {
       state.searchBusy = false;
       render();
+      if (keepFocus) {
+        const inp = document.getElementById('otdr-oz-search');
+        if (inp) {
+          inp.focus({ preventScroll: true });
+          if (selStart !== null) inp.setSelectionRange(selStart, selEnd);
+        }
+      }
     }
   }
 
@@ -628,16 +659,54 @@
               </div>
             </div>
 
-            ${state.searchResults ? `<div class="otdr-search-results">
-              ${[
-                ...(state.searchResults.pops || []).map(x => ({ ...x, badge: 'POP' })),
-                ...(state.searchResults.boxes || []).map(x => ({ ...x, badge: 'CAIXA' })),
-                ...(state.searchResults.cables || []).map(x => ({ ...x, kind: 'cable', badge: 'CABO' }))
-              ].slice(0, 30).map(item => `<button type="button" class="otdr-search-item ${state.selectedOrigin?.id === item.id ? 'active' : ''}" data-otdr-pick-kind="${item.kind}" data-otdr-pick-id="${escHtml(item.id)}">
-                <span><strong>${escHtml(item.name)}</strong><br><small class="muted">${item.kind === 'cable' ? `${fmtShortM(item.lengthMeters)} · ${item.fiberNumber || '—'} FO` : `${item.cablesCount || 0} cabo(s) conectado(s)`}</small></span>
-                <span class="otdr-search-kind">${item.badge}</span>
-              </button>`).join('') || '<p class="small muted" style="padding:12px;margin:0">Nenhum POP, caixa ou cabo encontrado para esse filtro.</p>'}
-            </div>` : '<p class="small muted" style="margin:8px 0">Digite o nome do POP, CEO, CTO ou cabo e clique em Buscar.</p>'}
+            ${state.searchResults ? (() => {
+              const sr = state.searchResults;
+              const t = sr.totals || {
+                pops: (sr.pops || []).length,
+                ceos: (sr.ceos || []).length,
+                boxes: (sr.boxes || []).length,
+                cables: (sr.cables || []).length
+              };
+              const list = state.searchKind === 'pop'
+                ? (sr.pops || []).map(x => ({ ...x, badge: 'POP' }))
+                : state.searchKind === 'ceo'
+                  ? (sr.ceos || []).map(x => ({ ...x, badge: x.boxTypeName || 'CEO' }))
+                  : state.searchKind === 'box'
+                    ? (sr.boxes || []).map(x => ({ ...x, badge: x.boxTypeName || 'CAIXA' }))
+                    : state.searchKind === 'cable'
+                      ? (sr.cables || []).map(x => ({ ...x, kind: 'cable', badge: 'CABO' }))
+                      : [
+                          ...(sr.pops || []).map(x => ({ ...x, badge: 'POP' })),
+                          ...(sr.ceos || []).map(x => ({ ...x, badge: x.boxTypeName || 'CEO' })),
+                          ...(sr.boxes || []).filter(b => !(sr.ceos || []).some(c => c.id === b.id)).map(x => ({ ...x, badge: x.boxTypeName || 'CAIXA' })),
+                          ...(sr.cables || []).map(x => ({ ...x, kind: 'cable', badge: 'CABO' }))
+                        ];
+              const canLoadMore = state.searchKind === 'ceo' ? sr.hasMore?.ceos
+                : state.searchKind === 'box' ? sr.hasMore?.boxes
+                : state.searchKind === 'cable' ? sr.hasMore?.cables
+                : state.searchKind === 'all' ? Boolean(sr.hasMore?.ceos || sr.hasMore?.boxes || sr.hasMore?.cables)
+                : false;
+              const kinds = [
+                ['all', `Todos`],
+                ['pop', `POPs (${t.pops})`],
+                ['ceo', `CEOs (${t.ceos})`],
+                ['box', `Caixas (${t.boxes})`],
+                ['cable', `Cabos (${t.cables})`]
+              ];
+              return `<div class="otdr-presets" role="group" aria-label="Filtrar tipo de elemento OZmap" style="margin-top:10px">
+                ${kinds.map(([k, lbl]) => `<button type="button" class="${state.searchKind === k ? 'active' : ''}" data-otdr-kind="${k}">${lbl}</button>`).join('')}
+              </div>
+              <div class="otdr-search-results">
+                ${list.map(item => `<button type="button" class="otdr-search-item ${state.selectedOrigin?.id === item.id || state.selectedCableId === item.id ? 'active' : ''}" data-otdr-pick-kind="${item.kind}" data-otdr-pick-id="${escHtml(item.id)}">
+                  <span><strong>${escHtml(item.name)}</strong><br><small class="muted">${item.kind === 'cable' ? `${fmtShortM(item.lengthMeters)} · ${item.fiberNumber || '—'} FO` : `${item.cablesCount || 0} cabo(s) conectado(s)`}${item.projectName ? ` · ${escHtml(item.projectName)}` : ''}</small></span>
+                  <span class="otdr-search-kind">${escHtml(item.badge)}</span>
+                </button>`).join('') || '<p class="small muted" style="padding:12px;margin:0">Nenhum elemento encontrado para esse filtro.</p>'}
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap">
+                <span class="small muted">Exibindo ${list.length} item(ns) · Use a busca ou os filtros acima para localizar qualquer POP, CEO ou cabo.</span>
+                ${canLoadMore ? `<button type="button" class="btn tiny" data-otdr-more ${state.searchBusy ? 'disabled' : ''}>${state.searchBusy ? 'Carregando…' : 'Carregar mais'}</button>` : ''}
+              </div>`;
+            })() : '<p class="small muted" style="margin:8px 0">Selecione um projeto ou digite o nome do POP, CEO, CTO ou cabo.</p>'}
 
             ${state.selectedOrigin ? `<div style="margin-top:12px">
               <p class="small"><strong>Origem selecionada:</strong> ${escHtml(state.selectedOrigin.name)} <span class="otdr-search-kind">${state.selectedOrigin.kind.toUpperCase()}</span></p>
@@ -807,9 +876,7 @@
       if (t.id === 'otdr-oz-search') {
         state.searchQuery = t.value;
         if (searchTimer) clearTimeout(searchTimer);
-        if (state.searchQuery.trim().length >= 2) {
-          searchTimer = setTimeout(runOzSearch, 420);
-        }
+        searchTimer = setTimeout(() => runOzSearch({ reset: true }), 380);
       }
     });
 
@@ -823,7 +890,10 @@
       if (event.target.closest('[data-otdr-clear]')) {
         state.parsed = null; state.parseError = ''; state.selectedEventIndex = -1; state.traceResult = null; render(); return;
       }
-      if (event.target.closest('[data-otdr-search]')) { runOzSearch(); return; }
+      if (event.target.closest('[data-otdr-search]')) { runOzSearch({ reset: true }); return; }
+      if (event.target.closest('[data-otdr-more]')) { runOzSearch({ reset: false }); return; }
+      const kindBtn = event.target.closest('[data-otdr-kind]');
+      if (kindBtn) { state.searchKind = kindBtn.dataset.otdrKind || 'all'; runOzSearch({ reset: true }); return; }
       if (event.target.closest('[data-otdr-trace]')) { runTrace(); return; }
 
       const pick = event.target.closest('[data-otdr-pick-id]');

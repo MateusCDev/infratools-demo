@@ -615,12 +615,24 @@
     if (route === 'projects') return { ok: true, total: demoProjects.length, projects: demoProjects };
     if (route === 'search') {
       const q = String(u.searchParams.get('q') || '').toLowerCase();
-      const match = x => !q || x.name.toLowerCase().includes(q);
+      const prj = String(u.searchParams.get('project') || '');
+      const kind = String(u.searchParams.get('kind') || 'all');
+      const prjName = id => demoProjects.find(p => p.id === id)?.name || '';
+      const match = x => (!q || x.name.toLowerCase().includes(q)) && (!prj || x.project === prj);
+      const allPops = Object.values(demoNodes).filter(x => x.kind === 'pop' && match(x)).map(x => ({ ...x, projectName: prjName(x.project) }));
+      const allBoxes = Object.values(demoNodes).filter(x => x.kind === 'box' && match(x)).map(x => ({ ...x, boxTypeName: /^CEO/i.test(x.name) ? 'CEO' : 'CTO', projectName: prjName(x.project) }));
+      const allCeos = allBoxes.filter(x => x.boxTypeName === 'CEO');
+      const allCables = demoCables.filter(match).map(x => ({ ...x, kind: 'cable', projectName: prjName(x.project) }));
       return {
         ok: true,
-        pops: Object.values(demoNodes).filter(x => x.kind === 'pop' && match(x)),
-        boxes: Object.values(demoNodes).filter(x => x.kind === 'box' && match(x)),
-        cables: demoCables.filter(match)
+        kind,
+        page: 1,
+        totals: { pops: allPops.length, ceos: allCeos.length, boxes: allBoxes.length, cables: allCables.length },
+        hasMore: { pops: false, ceos: false, boxes: false, cables: false },
+        pops: kind === 'all' || kind === 'pop' ? allPops : [],
+        ceos: kind === 'all' || kind === 'ceo' ? allCeos : [],
+        boxes: kind === 'all' || kind === 'box' ? allBoxes : [],
+        cables: kind === 'all' || kind === 'cable' ? allCables : []
       };
     }
     if (route === 'node') {
