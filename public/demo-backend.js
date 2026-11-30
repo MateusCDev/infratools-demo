@@ -561,8 +561,8 @@
   function handleFleetAction(payload) {
     const st = loadState();
     const user = findUser(st, payload.token);
-    if (!user || user.role !== 'GESTAO') {
-      return { ok: false, code: 'AUTH', error: 'Acesso à Frota restrito ao perfil Gestão.' };
+    if (!user || !['GESTAO', 'OPERACAO'].includes(user.role)) {
+      return { ok: false, code: 'AUTH', error: 'Autenticação obrigatória para acessar a Frota.' };
     }
     const action = String(payload.action || '');
     if (action === 'session') return { ok: true, user };
@@ -612,13 +612,13 @@
         pts: [[-23.561414,-46.655881],[-23.563600,-46.653500],[-23.565820,-46.651210],[-23.570100,-46.647200],[-23.573950,-46.643100]]
       }
     ];
-    if (route === 'projects') return { ok: true, total: demoProjects.length, projects: demoProjects };
+    if (route === 'projects') return { ok: true, total: demoProjects.length, projects: demoProjects, pops: Object.values(demoNodes).filter(x => x.kind === 'pop') };
     if (route === 'search') {
       const q = String(u.searchParams.get('q') || '').toLowerCase();
       const prj = String(u.searchParams.get('project') || '');
       const kind = String(u.searchParams.get('kind') || 'all');
       const prjName = id => demoProjects.find(p => p.id === id)?.name || '';
-      const match = x => (!q || x.name.toLowerCase().includes(q)) && (!prj || x.project === prj);
+      const normQ = q.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const match = x => (!normQ || x.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(normQ)) && (!prj || x.project === prj);
       const allPops = Object.values(demoNodes).filter(x => x.kind === 'pop' && match(x)).map(x => ({ ...x, projectName: prjName(x.project) }));
       const allBoxes = Object.values(demoNodes).filter(x => x.kind === 'box' && match(x)).map(x => ({ ...x, boxTypeName: /^CEO/i.test(x.name) ? 'CEO' : 'CTO', projectName: prjName(x.project) }));
       const allCeos = allBoxes.filter(x => x.boxTypeName === 'CEO');

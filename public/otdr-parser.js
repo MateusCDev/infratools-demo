@@ -269,33 +269,70 @@
     return finalizeParsedOtdr({ meta, events, trace });
   }
 
-  // Extrai texto de PDFs no navegador usando DecompressionStream('deflate') em streams FlateDecode
+  // Extrai entradas de arquivos ZIP (suporta Data Descriptor do Windows/SharePoint) — compartilhado por OTDR e ETL NetBox
+  async function extractZipEntries(buffer, matchRx) {
+    const bytes = new Uint8Array(buffer);
+    const dv = new DataView(buffer);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) return [];
+    const total = dv.getUint16(eocd + 10, true);
+    let pos = dv.getUint32(eocd + 16, true);
+    const out = [];
+    for (let idx = 0; idx < total && pos + 46 <= bytes.length; idx++) {
+      if (dv.getUint32(pos, true) !== 0x02014b50) break;
+      const method = dv.getUint16(pos + 10, true);
+      const compSize = dv.getUint32(pos + 20, true);
+      const nameLen = dv.getUint16(pos + 28, true);
+      const extraLen = dv.getUint16(pos + 30, true);
+      const commentLen = dv.getUint16(pos + 32, true);
+      const localOffset = dv.getUint32(pos + 42, true);
+      const fullName = new TextDecoder('utf-8').decode(bytes.slice(pos + 46, pos + 46 + nameLen));
+      pos += 46 + nameLen + extraLen + commentLen;
+      const base = fullName.split('/').pop() || '';
+      if (!base || base.startsWith('~$') || fullName.includes('__MACOSX/')) continue;
+      if (matchRx && !matchRx.test(base)) continue;
+      if (localOffset + 30 > bytes.length || dv.getUint32(localOffset, true) !== 0x04034b50) continue;
+      const lNameLen = dv.getUint16(localOffset + 26, true);
+      const lExtraLen = dv.getUint16(localOffset + 28, true);
+      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+      const slice = bytes.slice(dataStart, dataStart + compSize);
+      try {
+        let ab;
+        if (method === 0) ab = slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength);
+        else if (method === 8 && typeof DecompressionStream === 'function') {
+          const ds = new DecompressionStream('deflate-raw');
+          const w = ds.writable.getWriter();
+          w.write(slice);
+          w.close();
+          ab = await new Response(ds.readable).arrayBuffer();
+        } else continue;
+        out.push({ name: base, path: fullName, folderPath: fullName, buffer: ab, size: ab.byteLength });
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  function unitToMeters(val, unitRaw) {
+    if (val === null || !Number.isFinite(val)) return null;
+    const u = String(unitRaw || 'm').toLowerCase().trim();
+    if (u === 'km' || u === 'kms') return Number((val * 1000).toFixed(2));
+    if (u === 'kft' || u === 'kf') return Number((val * 304.8).toFixed(2));
+    if (u === 'ft' || u === 'feet') return Number((val * 0.3048).toFixed(2));
+    if (u === 'mi' || u === 'miles') return Number((val * 1609.344).toFixed(2));
+    return Number(val.toFixed(2));
+  }
+
+  // Extrai texto de PDFs no navegador: FlateDecode + Literal Strings + Hex Strings + ToUnicode CMap (EXFO, VIAVI, Anritsu, Yokogawa, Fluke, etc.)
   async function extractPdfTextBrowser(arrayBuffer) {
     const bytes = new Uint8Array(arrayBuffer);
     const latin = new TextDecoder('latin1').decode(bytes);
-    const chunks = [];
+    const streams = [];
+    const cmap = new Map();
 
-    const decodePdfString = str => str
-      .replace(/\\(\d{3})/g, (_, oct) => String.fromCharCode(parseInt(oct, 8)))
-      .replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t')
-      .replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\\\\/g, '\\');
-
-    const extractFromStreamText = txt => {
-      const lines = [];
-      // Extrai operadores Tj e TJ dentro de blocos BT...ET
-      const tjMatches = txt.matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*Tj|\[([^\]]+)\]\s*TJ/g);
-      for (const m of tjMatches) {
-        if (m[1] !== undefined) {
-          lines.push(decodePdfString(m[1]));
-        } else if (m[2]) {
-          const parts = [...m[2].matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)/g)].map(x => decodePdfString(x[1]));
-          if (parts.length) lines.push(parts.join(''));
-        }
-      }
-      return lines.join(' ');
-    };
-
-    const inflate = async (slice) => {
+    const inflate = async slice => {
       if (typeof DecompressionStream !== 'function') return '';
       for (const format of ['deflate', 'deflate-raw']) {
         try {
@@ -310,6 +347,34 @@
       return '';
     };
 
+    const parseCMap = txt => {
+      // beginbfchar: <srcHex> <dstUnicodeHex>
+      for (const block of txt.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
+        for (const m of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+          const src = m[1].toUpperCase();
+          const dstHex = m[2];
+          let str = '';
+          for (let i = 0; i < dstHex.length; i += 4) {
+            const code = parseInt(dstHex.slice(i, i + 4), 16);
+            if (code) str += String.fromCharCode(code);
+          }
+          if (str) cmap.set(src, str);
+        }
+      }
+      // beginbfrange: <start> <end> <dstStart>
+      for (const block of txt.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
+        for (const m of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
+          const a = parseInt(m[1], 16);
+          const b = parseInt(m[2], 16);
+          const d0 = parseInt(m[3], 16);
+          const hexLen = m[1].length;
+          for (let c = a; c <= Math.min(b, a + 512); c++) {
+            cmap.set(c.toString(16).toUpperCase().padStart(hexLen, '0'), String.fromCharCode(d0 + (c - a)));
+          }
+        }
+      }
+    };
+
     let idx = 0;
     while (idx < latin.length) {
       const sPos = latin.indexOf('stream', idx);
@@ -319,31 +384,116 @@
       else if (latin[start] === '\n' || latin[start] === '\r') start += 1;
       const ePos = latin.indexOf('endstream', start);
       if (ePos < 0) break;
-      const dictWindow = latin.slice(Math.max(0, sPos - 300), sPos);
+      const dictWindow = latin.slice(Math.max(0, sPos - 350), sPos);
       const isFlate = /\/FlateDecode\b/.test(dictWindow);
       const isImage = /\/Subtype\s*\/Image\b/.test(dictWindow);
-      if (!isImage && ePos - start > 8 && ePos - start < 2_500_000) {
-        let content = '';
-        if (isFlate) content = await inflate(bytes.slice(start, ePos));
-        else content = latin.slice(start, ePos);
-        if (content && (content.includes('Tj') || content.includes('TJ'))) {
-          chunks.push(extractFromStreamText(content));
+      if (!isImage && ePos - start > 8 && ePos - start < 3_500_000) {
+        const content = isFlate ? await inflate(bytes.slice(start, ePos)) : latin.slice(start, ePos);
+        if (content) {
+          if (content.includes('beginbfchar') || content.includes('beginbfrange')) parseCMap(content);
+          if (content.includes('Tj') || content.includes('TJ') || content.includes("'") || content.includes('"')) {
+            streams.push(content);
+          }
         }
       }
       idx = ePos + 9;
     }
 
-    const joined = chunks.join('\n').replace(/\s+\n/g, '\n').trim();
+    const decodePdfString = str => {
+      const unescaped = str
+        .replace(/\\(\d{3})/g, (_, oct) => String.fromCharCode(parseInt(oct, 8)))
+        .replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t')
+        .replace(/\\\(/g, '(').replace(/\\\)/g, ')').replace(/\\\\/g, '\\');
+      if (unescaped.startsWith('\u00fe\u00ff')) {
+        let u16 = '';
+        for (let i = 2; i + 1 < unescaped.length; i += 2) {
+          u16 += String.fromCharCode((unescaped.charCodeAt(i) << 8) | unescaped.charCodeAt(i + 1));
+        }
+        return u16;
+      }
+      return unescaped;
+    };
+
+    const decodePdfHex = hexRaw => {
+      const hex = hexRaw.replace(/\s+/g, '').toUpperCase();
+      if (!hex) return '';
+      if (cmap.size && hex.length >= 4 && hex.length % 4 === 0) {
+        let mapped = '';
+        let hits = 0;
+        for (let i = 0; i < hex.length; i += 4) {
+          const g = hex.slice(i, i + 4);
+          if (cmap.has(g)) { mapped += cmap.get(g); hits++; }
+          else {
+            const code = parseInt(g, 16);
+            if (code >= 32 && code < 0xFFFE) mapped += String.fromCharCode(code);
+          }
+        }
+        if (hits > 0) return mapped;
+      }
+      if (cmap.size && hex.length % 2 === 0) {
+        let mapped = '';
+        let hits = 0;
+        for (let i = 0; i < hex.length; i += 2) {
+          const g = hex.slice(i, i + 2);
+          if (cmap.has(g)) { mapped += cmap.get(g); hits++; }
+          else mapped += String.fromCharCode(parseInt(g, 16));
+        }
+        if (hits > 0) return mapped;
+      }
+      if (hex.startsWith('FEFF')) {
+        let u16 = '';
+        for (let i = 4; i + 3 < hex.length; i += 4) u16 += String.fromCharCode(parseInt(hex.slice(i, i + 4), 16));
+        return u16;
+      }
+      let out = '';
+      for (let i = 0; i + 1 < hex.length; i += 2) {
+        const ch = parseInt(hex.slice(i, i + 2), 16);
+        if (ch >= 32 && ch <= 255) out += String.fromCharCode(ch);
+      }
+      return out;
+    };
+
+    const extractFromStreamText = txt => {
+      const lines = [];
+      let cur = '';
+      const flush = () => { if (cur.trim()) lines.push(cur.trim()); cur = ''; };
+      const tokenRx = /\(([^()\\]*(?:\\.[^()\\]*)*)\)\s*(?:Tj|'|")|<([0-9A-Fa-f\s]+)>\s*Tj|\[([^\]]+)\]\s*TJ|(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+T[dD]|T\*|ET\b/g;
+      for (const m of txt.matchAll(tokenRx)) {
+        if (m[1] !== undefined) {
+          cur += decodePdfString(m[1]) + ' ';
+        } else if (m[2] !== undefined) {
+          cur += decodePdfHex(m[2]) + ' ';
+        } else if (m[3] !== undefined) {
+          let seg = '';
+          for (const part of m[3].matchAll(/\(([^()\\]*(?:\\.[^()\\]*)*)\)|<([0-9A-Fa-f\s]+)>|(-?\d+(?:\.\d+)?)/g)) {
+            if (part[1] !== undefined) seg += decodePdfString(part[1]);
+            else if (part[2] !== undefined) seg += decodePdfHex(part[2]);
+            else if (part[3] !== undefined && Number(part[3]) < -180) seg += ' ';
+          }
+          if (seg) cur += seg + ' ';
+        } else if (m[5] !== undefined) {
+          if (Math.abs(Number(m[5])) > 3) flush();
+          else cur += ' ';
+        } else {
+          flush();
+        }
+      }
+      flush();
+      return lines.join('\n');
+    };
+
+    const chunks = streams.map(extractFromStreamText).filter(Boolean);
+    const joined = chunks.join('\n').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     return joined || latin.replace(/[^\x20-\x7E\u00C0-\u00FF\n]/g, ' ');
   }
 
-  // Parser de texto extraído dos 3 modelos reais de PDF OTDR (VIAVI, Portátil 1625nm, Yokogawa AQ1000) + genérico
+  // Parser universal multi-fabricante: VIAVI/JDSU, EXFO, Yokogawa, Anritsu, Fluke, AFL/Noyes, VeEX, KomShine, Orientek, Grandway, ShinewayTech, CSV/TXT/JSON
   function parseOtdrPdfText(rawText, fileName = 'relatorio-otdr.pdf') {
     const text = String(rawText || '').replace(/\r/g, '\n');
     const flat = text.replace(/\s+/g, ' ');
     const meta = {
-      source: 'PDF',
-      format: 'Relatório OTDR PDF',
+      source: /\.csv$/i.test(fileName) ? 'CSV' : /\.json$/i.test(fileName) ? 'JSON' : /\.txt$/i.test(fileName) ? 'TXT' : 'PDF',
+      format: 'Relatório OTDR Universal',
       fileName,
       cableId: '',
       fiberId: '',
@@ -363,45 +513,128 @@
       launchCableMeters: 0
     };
 
-    const wl = flat.match(/(?:Wavelength|Comp\.?\s*Onda)\s*:?\s*([\d.,]+)\s*nm/i);
+    // Detecta fabricante automaticamente
+    const vendorMap = [
+      [/\bEXFO\b|FastReporter|MaxTester|iOLM|FTB-\d/i, 'EXFO'],
+      [/\bVIAVI\b|\bJDSU\b|FiberCable|SmartOTDR|T-BERD|MTS-\d/i, 'VIAVI / JDSU'],
+      [/\bYOKOGAWA\b|AQ\d{4}/i, 'Yokogawa'],
+      [/\bANRITSU\b|MT90\d{2}|Access\s*Master|Network\s*Master/i, 'Anritsu'],
+      [/\bFLUKE\b|OptiFiber|LinkWare/i, 'Fluke Networks'],
+      [/\bAFL\b|\bNOYES\b|FlexScan|TRM\b/i, 'AFL / Noyes'],
+      [/\bVEEX\b|FX150|FX300|Fiberizer/i, 'VeEX'],
+      [/\bKOMSHINE\b|QX\d{2}/i, 'KomShine'],
+      [/\bORIENTEK\b|TR600/i, 'Orientek'],
+      [/\bGRANDWAY\b|FHO\d{4}/i, 'Grandway'],
+      [/\bSHINEWAY/i, 'ShinewayTech']
+    ];
+    for (const [rx, vendor] of vendorMap) {
+      if (rx.test(flat)) { meta.supplier = vendor; meta.format = `${vendor} (Relatório OTDR)`; break; }
+    }
+
+    const wl = flat.match(/(?:Wavelength|Comp\.?\s*Onda|Lambda|λ)\s*:?\s*([\d.,]+)\s*nm/i);
     if (wl) meta.wavelengthNm = parseBrNumber(wl[1]);
 
-    const ior = flat.match(/(?:Refractive\s*index|IOR|Index)\s*:?\s*(1[.,]\d{3,6})/i);
+    const ior = flat.match(/(?:Refractive\s*index|IOR|[IÍ]ndice(?:\s*de\s*Refra[çc][aã]o)?|Index)\s*:?\s*(1[.,]\d{3,6})/i);
     if (ior) meta.ior = parseBrNumber(ior[1]) || 1.468;
 
-    const pulse = flat.match(/(?:Pulse\s*width|Larg\.?\s*Pulso|Pulse)\s*:?\s*([\d.,]+)\s*(ns|µs|us)/i);
+    const pulse = flat.match(/(?:Pulse\s*width|Larg\.?\s*Pulso|Pulse|Pulso)\s*:?\s*([\d.,]+)\s*(ns|µs|us)/i);
     if (pulse) {
       const val = parseBrNumber(pulse[1]);
       if (val !== null) meta.pulseWidthNs = /ns/i.test(pulse[2]) ? val : val * 1000;
     }
 
-    const range = flat.match(/(?:Test\s*range|Range|Dist[aâ]ncia)\s*:?\s*([\d.,]+)\s*(km|m)\b/i);
-    if (range) {
-      const val = parseBrNumber(range[1]);
-      if (val !== null) meta.rangeMeters = /km/i.test(range[2]) ? val * 1000 : val;
-    }
+    const range = flat.match(/(?:Test\s*range|Distance\s*Range|Range|Alcance|Dist[aâ]ncia\s*de\s*Teste|Dist[aâ]ncia)\s*:?\s*([\d.,]+)\s*(km|kft|ft|mi|m)\b/i);
+    if (range) meta.rangeMeters = unitToMeters(parseBrNumber(range[1]), range[2]);
 
-    const totalLoss = flat.match(/(?:Perda\s*Total|Total\s*loss(?:\s*\(OTDR\))?)\s*:?\s*([\d.,]+)\s*dB/i);
+    const totalLoss = flat.match(/(?:Perda\s*Total|Total\s*loss(?:\s*\(OTDR\))?|Span\s*Loss|Link\s*Loss)\s*:?\s*([\d.,]+)\s*dB/i);
     if (totalLoss) meta.totalLossDb = parseBrNumber(totalLoss[1]);
 
-    const totalRl = flat.match(/(?:Total\s*RL|Global\s*ORL)\s*:?\s*([\d.,]+)\s*dB/i);
+    const totalRl = flat.match(/(?:Total\s*RL|Global\s*ORL|ORL)\s*:?\s*([\d.,]+)\s*dB/i);
     if (totalRl) meta.orlDb = parseBrNumber(totalRl[1]);
 
-    const cableM = text.match(/(?:C[óo]digo\s*do\s*Cabo|Etiqueta|ID\s*Cabo)\s*:?\s*([^\n]+)/i);
+    const cableM = text.match(/(?:C[óo]digo\s*do\s*Cabo|Cable\s*ID|Etiqueta|ID\s*Cabo|Cabo)\s*:?\s*([^\n]+)/i);
     if (cableM) meta.cableId = cableM[1].trim().slice(0, 80);
 
-    const fiberM = text.match(/(?:ID\s*Fibra|Fiber\s*No\.?)\s*:?\s*([^\n]+)/i);
+    const fiberM = text.match(/(?:ID\s*Fibra|Fiber\s*(?:ID|No\.?|Number)|Fibra)\s*:?\s*([^\n]+)/i);
     if (fiberM) meta.fiberId = fiberM[1].trim().slice(0, 40);
 
-    const locAM = text.match(/Originating\s*Loc\(A\)\s*:?\s*([^\n]+)/i);
+    const locAM = text.match(/(?:Originating\s*Loc\(A\)|Location\s*A|Local\s*A|Origem)\s*:?\s*([^\n]+)/i);
     if (locAM) meta.locationA = locAM[1].trim().slice(0, 60);
-    const locBM = text.match(/Terminating\s*Loc\(B\)\s*:?\s*([^\n]+)/i);
+    const locBM = text.match(/(?:Terminating\s*Loc\(B\)|Location\s*B|Local\s*B|Destino)\s*:?\s*([^\n]+)/i);
     if (locBM) meta.locationB = locBM[1].trim().slice(0, 60);
 
     const events = [];
 
-    // Modelo 1: VIAVI FiberCable 2 Suite
-    if (/FiberCable|VIAVI/i.test(flat)) {
+    // 0. JSON estruturado (qualquer ferramenta que exporta JSON OTDR)
+    if (text.trim().startsWith('{') || text.trim().startsWith('[')) {
+      try {
+        const obj = JSON.parse(text);
+        const arr = Array.isArray(obj) ? obj : (obj.events || obj.KeyEvents || obj.keyEvents || []);
+        if (Array.isArray(arr) && arr.length) {
+          arr.forEach((it, i) => {
+            const dist = parseBrNumber(it.distanceMeters ?? it.distance_m ?? it.distance ?? it.location ?? it.pos);
+            if (dist === null) return;
+            const meters = (it.distanceMeters != null || it.distance_m != null || dist > 200) ? dist : unitToMeters(dist, it.unit || 'km');
+            const decoded = decodeEventType(it.type || it.code || it.eventType || '');
+            events.push({
+              number: Number(it.number || it.id || i + 1),
+              distanceMeters: meters,
+              segmentMeters: parseBrNumber(it.segmentMeters ?? it.section) ?? null,
+              lossDb: parseBrNumber(it.lossDb ?? it.loss ?? it.spliceLoss),
+              reflectanceDb: parseBrNumber(it.reflectanceDb ?? it.reflectance),
+              slopeDbKm: parseBrNumber(it.slopeDbKm ?? it.attenuation ?? it.slope),
+              cumLossDb: parseBrNumber(it.cumLossDb ?? it.cumulativeLoss),
+              code: decoded.code,
+              typeLabel: decoded.label,
+              category: decoded.category,
+              comment: String(it.comment || '')
+            });
+          });
+        }
+      } catch (_) {}
+    }
+
+    // 1. CSV / TSV com cabeçalho explícito (qualquer software OTDR: EXFO, VIAVI, Yokogawa, Anritsu, Fluke, VeEX)
+    if (!events.length && /[,;\t]/.test(text)) {
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+      const delim = (lines[0] || '').includes(';') ? ';' : (lines[0] || '').includes('\t') ? '\t' : ',';
+      const hdrIdx = lines.findIndex(l => /(?:dist|loc|pos)/i.test(l) && /(?:loss|perda|aten|refl|event|tipo|type)/i.test(l));
+      if (hdrIdx >= 0) {
+        const cols = lines[hdrIdx].split(delim).map(c => c.replace(/^"|"$/g, '').trim().toLowerCase());
+        const distCol = cols.findIndex(c => /dist|loc|pos/i.test(c) && !/rel|seg|sec/i.test(c));
+        const lossCol = cols.findIndex(c => /(?:loss|perda|splice)/i.test(c) && !/cum|tot|acum/i.test(c));
+        const reflCol = cols.findIndex(c => /refl/i.test(c));
+        const typeCol = cols.findIndex(c => /type|tipo|event|code/i.test(c));
+        const unitFromHdr = (cols[distCol] || '').includes('km') ? 'km' : (cols[distCol] || '').includes('kft') ? 'kft' : (cols[distCol] || '').includes('ft') ? 'ft' : 'm';
+        if (distCol >= 0) {
+          let n = 1;
+          for (let i = hdrIdx + 1; i < lines.length; i++) {
+            const cells = lines[i].split(delim).map(c => c.replace(/^"|"$/g, '').trim());
+            const rawDist = parseBrNumber(cells[distCol]);
+            if (rawDist === null || rawDist < 0) continue;
+            const meters = unitToMeters(rawDist, unitFromHdr);
+            const decoded = decodeEventType(typeCol >= 0 ? cells[typeCol] : '');
+            events.push({
+              number: n++,
+              distanceMeters: meters,
+              segmentMeters: null,
+              lossDb: lossCol >= 0 ? parseBrNumber(cells[lossCol]) : null,
+              reflectanceDb: reflCol >= 0 ? parseBrNumber(cells[reflCol]) : null,
+              slopeDbKm: null,
+              cumLossDb: null,
+              code: decoded.code,
+              typeLabel: decoded.label,
+              category: decoded.category,
+              comment: ''
+            });
+          }
+          if (events.length) meta.format = 'Tabela CSV/TXT OTDR';
+        }
+      }
+    }
+
+    // 2. VIAVI FiberCable 2 Suite / JDSU
+    if (!events.length && /FiberCable|VIAVI|JDSU|SmartOTDR/i.test(flat)) {
       meta.format = 'VIAVI FiberCable 2 Suite (PDF)';
       meta.supplier = 'VIAVI';
       const modM = text.match(/Module\s+([A-Z0-9-]+)/i);
@@ -432,10 +665,10 @@
       if (!meta.totalLossDb && events.length) meta.totalLossDb = events[events.length - 1].cumLossDb;
     }
 
-    // Modelo 2: OTDR Portátil 1625 nm (Event No. | Non-Reflect(S/F) / Reflect(F/E) | Distance(Km))
+    // 3. OTDR Portátil (1625nm / Grandway / KomShine / Orientek / ShinewayTech: Non-Reflect(S/F) / Reflect(F/E))
     if (!events.length && /(?:Non-Reflect|Reflect)\s*\([SFE]\)/i.test(text)) {
-      meta.format = 'OTDR Test Report (PDF)';
-      meta.supplier = 'OTDR Portátil';
+      meta.format = meta.supplier ? `${meta.supplier} Report (PDF)` : 'OTDR Test Report (PDF)';
+      meta.supplier = meta.supplier || 'OTDR Portátil';
       const rx = /(\d{1,2})\s+(Non-Reflect|Reflect)\s*\(([SFE])\)\s+([\d.,]+)\s+([\d.,]+)\s+(--|[\d.,]+)\s+(--|[\d.,]+)\s+(--|[\d.,]+)\s+(--|-?[\d.,]+)/gi;
       for (const m of text.matchAll(rx)) {
         const distKm = parseBrNumber(m[4]);
@@ -464,13 +697,12 @@
       }
     }
 
-    // Modelo 3: Yokogawa AQ1000 Link Report
-    if (!events.length && /YOKOGAWA|AQ1000|Link Report/i.test(flat)) {
-      meta.format = 'Yokogawa AQ1000 Link Report (PDF)';
+    // 4. Yokogawa AQ1000 / AQ1200 / AQ7280 Link Report
+    if (!events.length && /YOKOGAWA|AQ\d{4}|Link Report/i.test(flat)) {
+      meta.format = 'Yokogawa Link Report (PDF)';
       meta.supplier = 'Yokogawa';
-      const modM = text.match(/Nome\s*do\s*Modelo\s*:?\s*([^\n]+)/i);
+      const modM = text.match(/(?:Nome\s*do\s*Modelo|Model\s*Name)\s*:?\s*([^\n]+)/i);
       if (modM) meta.model = modM[1].trim();
-      // Tenta tabela página 2 (linhas tabulares)
       const rowRx = /(?:^|\n)\s*(\d{1,2}|E)\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)?\s+([\d.,]+)\s+([\d.,]+)\s+(1[.,]\d{4,6})/gi;
       let idx = 1;
       for (const m of text.matchAll(rowRx)) {
@@ -496,7 +728,6 @@
         });
         idx++;
       }
-      // Fallback para OCR em colunas empilhadas da página 2 do Yokogawa
       if (!events.length) {
         const linkDist = flat.match(/liga[çc][aã]o\s*da\s*distancia\s*:?\s*([\d.,]+)\s*km/i);
         const nums = [...text.matchAll(/\b(\d+\.\d{5})\b/g)].map(m => Number(m[1]));
@@ -526,16 +757,68 @@
       }
     }
 
-    // Fallback genérico para qualquer outro relatório PDF/TXT/CSV
+    // 5. EXFO / Anritsu / Fluke / AFL / VeEX / Tabela universal por linha (Ev# | Tipo | Distância [km/m/ft/kft] | Perda dB | Refl dB)
     if (!events.length) {
-      const genericMatches = [...text.matchAll(/(\d+[.,]\d{1,5})\s*(km|m)\b/gi)];
+      const tableUnit = /\(\s*kft\s*\)/i.test(flat) ? 'kft' : /\(\s*ft\s*\)/i.test(flat) ? 'ft' : /\(\s*m\s*\)/i.test(flat) ? 'm' : 'km';
+      const exfoRx = /(?:^|\n)\s*(\d{1,2})\s+(?:(Launch|Span\s*Start|Span\s*End|End\s*of\s*Fiber|Fiber\s*End|Splice|Fusion|Connector|Reflective|Non-?Reflective|Macrobend|Positive|Merged|Event|Fim|In[ií]cio|Fus[aã]o|Conector|Rompimento)\s+)?([\d.,]+)\s*(km|kft|ft|m)?\s+(-?[\d.,]+|--|N\/A)\s*(?:dB)?(?:\s+(-?[\d.,]+|--|N\/A))?/gi;
+      const candidateEvents = [];
+      for (const m of text.matchAll(exfoRx)) {
+        const num = Number(m[1]);
+        const kindWord = m[2] || '';
+        const rawDist = parseBrNumber(m[3]);
+        const unit = m[4] || tableUnit;
+        const lossDb = parseBrNumber(m[5]);
+        const reflDb = parseBrNumber(m[6]);
+        if (rawDist === null || rawDist < 0) continue;
+        // Evita falsos positivos de datas ou números de página sem unidade/tipo
+        if (!kindWord && !m[4] && (lossDb === null || Math.abs(lossDb) > 60)) continue;
+        const meters = unitToMeters(rawDist, unit);
+        if (meters === null || meters > 350000) continue;
+        const decoded = decodeEventType(kindWord || (reflDb !== null && reflDb < -10 ? '1F' : '0F'));
+        candidateEvents.push({
+          number: num,
+          distanceMeters: meters,
+          segmentMeters: null,
+          lossDb: lossDb !== null && Math.abs(lossDb) <= 60 ? lossDb : null,
+          reflectanceDb: reflDb !== null && reflDb < 0 ? reflDb : null,
+          slopeDbKm: null,
+          cumLossDb: null,
+          code: decoded.code,
+          typeLabel: decoded.label,
+          category: decoded.category,
+          comment: kindWord
+        });
+      }
+      // Mantém sequência crescente válida
+      if (candidateEvents.length >= 1) {
+        let lastD = -1;
+        for (const ev of candidateEvents) {
+          if (ev.distanceMeters >= lastD) {
+            events.push(ev);
+            lastD = ev.distanceMeters;
+          }
+        }
+        if (events.length && !events.some(e => e.category === 'end')) {
+          const last = events[events.length - 1];
+          if (last.distanceMeters > 0) {
+            last.category = 'end';
+            last.code = '1E';
+            last.typeLabel = 'Fim de fibra / Rompimento';
+          }
+        }
+      }
+    }
+
+    // 6. Fallback universal por distâncias explícitas (km / m / ft / kft) ou comprimento total do enlace
+    if (!events.length) {
+      const genericMatches = [...text.matchAll(/(\d+[.,]\d{1,5})\s*(km|kft|ft|m)\b/gi)];
       const seen = new Set();
       let n = 1;
       for (const m of genericMatches) {
         const v = parseBrNumber(m[1]);
         if (v === null || v <= 0) continue;
-        const meters = /km/i.test(m[2]) ? Number((v * 1000).toFixed(2)) : Number(v.toFixed(2));
-        if (meters < 10 || meters > 300000 || seen.has(Math.round(meters))) continue;
+        const meters = unitToMeters(v, m[2]);
+        if (!meters || meters < 10 || meters > 300000 || seen.has(Math.round(meters))) continue;
         seen.add(Math.round(meters));
         events.push({
           number: n++,
@@ -560,7 +843,14 @@
       }
     }
 
-    // Reconstrói um perfil visual simplificado para o gráfico quando veio de PDF
+    // Preenche seções entre eventos quando ausente
+    for (let i = 0; i < events.length; i++) {
+      if (events[i].segmentMeters === null) {
+        events[i].segmentMeters = i === 0 ? events[i].distanceMeters : Number(Math.max(0, events[i].distanceMeters - events[i - 1].distanceMeters).toFixed(2));
+      }
+    }
+
+    // Reconstrói um perfil visual simplificado para o gráfico quando veio de PDF/CSV/TXT
     const trace = buildSyntheticTraceFromEvents(events, meta);
     return finalizeParsedOtdr({ meta, events, trace });
   }
@@ -750,6 +1040,8 @@
     parseSorBuffer,
     extractPdfTextBrowser,
     parseOtdrPdfText,
+    extractZipEntries,
+    unitToMeters,
     classifyOtdrEvents,
     finalizeParsedOtdr,
     parseKmlNetwork,

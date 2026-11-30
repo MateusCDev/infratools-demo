@@ -79,6 +79,9 @@ function go(p){
   scrollTo(0,0);
 }
 function render(){
+  const isManager = typeof fleetUser !== 'object' || !fleetUser || fleetUser.role === 'GESTAO';
+  const visibleMenu = isManager ? menu : menu.slice(0, 6);
+  if (!isManager && !visibleMenu.some(([id]) => id === page)) page = 'dashboard';
   const [title,description,action,handler]=fleetPages[page];
   const navButton=([id,ic,name])=>`<button class="${page===id?'active':''}" ${page===id?'aria-current="page"':''}
     onclick="go('${id}')" title="${name}"><span class="ic" aria-hidden="true">${ic}</span><span class="nav-text">${name}</span></button>`;
@@ -87,11 +90,11 @@ function render(){
       <nav class="nav" aria-label="Seções da Frota">
         <div class="fleet-nav-group">${navButton(menu[0])}</div>
         <div class="fleet-nav-group"><p>Operação</p>${menu.slice(1,6).map(navButton).join('')}</div>
-        <div class="fleet-nav-group"><p>Gestão</p>${menu.slice(6).map(navButton).join('')}</div>
+        ${isManager ? `<div class="fleet-nav-group"><p>Gestão</p>${menu.slice(6).map(navButton).join('')}</div>` : ''}
       </nav>
       <label class="fleet-section-select" for="fleet-section">Seção da Frota
         <select id="fleet-section" onchange="go(this.value)">
-          ${menu.map(([id,,name])=>`<option value="${id}" ${page===id?'selected':''}>${name}</option>`).join('')}
+          ${visibleMenu.map(([id,,name])=>`<option value="${id}" ${page===id?'selected':''}>${name}</option>`).join('')}
         </select>
       </label>
     </aside>

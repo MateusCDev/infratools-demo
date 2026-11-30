@@ -13,5 +13,6 @@ window.VOANET_SYNC_CONFIG = {
   ozmap: {
     proxy: '/api/ozmap',
     webUrl: ''
-  }
+  },
+  fibraImportUrl: 'https://mateuscdev.github.io/fibra-import/'
 };

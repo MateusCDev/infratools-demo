@@ -51,8 +51,8 @@ async function fleetConnect() {
     const session = window.parent.VOANET_PORTAL?.fleetSession(window);
     if (!session) throw Error('Abra a aba Frota pelo Portal de Infraestrutura.');
     const {user} = await fleetRpc('session',{},session.key);
-    if (user?.role !== 'GESTAO' || user.email !== session.email) {
-      throw Error('O serviço da Frota precisa confirmar o mesmo usuário de Gestão.');
+    if (!['GESTAO', 'OPERACAO'].includes(user?.role) || user.email !== session.email) {
+      throw Error('O serviço da Frota precisa confirmar o mesmo usuário autenticado no portal.');
     }
     fleetUse(await fleetRpc('fleetLoad',{},session.key));
     fleetUser = user;

@@ -31,6 +31,7 @@
     maxConnectorDb: 0.75,
     // OZmap live state
     projects: [],
+    allPops: [],
     projectsLoaded: false,
     selectedProject: '',
     searchQuery: '',
@@ -67,6 +68,7 @@
   };
 
   let searchTimer = null;
+  let searchAbort = null;
   let leafletPromise = null;
   let leafletMap = null;
   let heatMap = null;
@@ -108,7 +110,7 @@
     return 0;
   }
 
-  async function ozApi(path, { method = 'GET', body } = {}) {
+  async function ozApi(path, { method = 'GET', body, signal } = {}) {
     const url = getProxyBase() + path;
     const headers = { Accept: 'application/json' };
     if (typeof googleAccessKey === 'string' && googleAccessKey) headers['X-Portal-Token'] = googleAccessKey;
@@ -116,6 +118,7 @@
     const res = await fetch(url, {
       method,
       headers,
+      signal,
       body: body !== undefined ? JSON.stringify(body) : undefined
     });
     let data = null;
@@ -150,6 +153,7 @@
     try {
       const res = await ozApi('/projects');
       state.projects = res.projects || [];
+      if (Array.isArray(res.pops)) state.allPops = res.pops;
       state.projectsLoaded = true;
       render();
     } catch (_) {}
@@ -157,6 +161,9 @@
 
   async function runOzSearch({ reset = true } = {}) {
     if (!state.proxyOnline) return;
+    if (searchAbort) { try { searchAbort.abort(); } catch (_) {} }
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    searchAbort = ctrl;
     const nextPage = reset ? 1 : (state.searchPage + 1);
     state.searchBusy = true;
     state.traceError = '';
@@ -169,8 +176,12 @@
       const q = encodeURIComponent(state.searchQuery.trim());
       const p = encodeURIComponent(state.selectedProject);
       const k = encodeURIComponent(state.searchKind);
-      const res = await ozApi(`/search?q=${q}&project=${p}&kind=${k}&page=${nextPage}`);
+      const res = await ozApi(`/search?q=${q}&project=${p}&kind=${k}&page=${nextPage}`, { signal: ctrl?.signal });
+      if (searchAbort !== ctrl) return;
       state.searchPage = nextPage;
+      if (!state.allPops.length && !state.searchQuery && !state.selectedProject && Array.isArray(res.pops) && res.pops.length) {
+        state.allPops = res.pops;
+      }
       if (reset || !state.searchResults) {
         state.searchResults = res;
       } else {
@@ -187,15 +198,18 @@
         };
       }
     } catch (err) {
+      if (err?.name === 'AbortError') return;
       state.traceError = err.message;
     } finally {
-      state.searchBusy = false;
-      render();
-      if (keepFocus) {
-        const inp = document.getElementById('otdr-oz-search');
-        if (inp) {
-          inp.focus({ preventScroll: true });
-          if (selStart !== null) inp.setSelectionRange(selStart, selEnd);
+      if (searchAbort === ctrl) {
+        state.searchBusy = false;
+        render();
+        if (keepFocus) {
+          const inp = document.getElementById('otdr-oz-search');
+          if (inp) {
+            inp.focus({ preventScroll: true });
+            if (selStart !== null) inp.setSelectionRange(selStart, selEnd);
+          }
         }
       }
     }
@@ -302,55 +316,10 @@
     render();
   }
 
-  const OTDR_EXT_RX = /\.(sor|pdf|txt|csv)$/i;
+  const OTDR_EXT_RX = /\.(sor|pdf|txt|csv|json)$/i;
 
-  async function extractZipEntries(buffer, matchRx = OTDR_EXT_RX) {
-    const bytes = new Uint8Array(buffer);
-    const dv = new DataView(buffer);
-    // Localiza End of Central Directory (EOCD 0x06054b50) — suporta ZIPs com Data Descriptor do Windows/SharePoint
-    let eocd = -1;
-    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
-      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    }
-    if (eocd < 0) return [];
-    const totalEntries = dv.getUint16(eocd + 10, true);
-    let cdPos = dv.getUint32(eocd + 16, true);
-    const out = [];
-    for (let idx = 0; idx < totalEntries && cdPos + 46 <= bytes.length; idx++) {
-      if (dv.getUint32(cdPos, true) !== 0x02014b50) break;
-      const method = dv.getUint16(cdPos + 10, true);
-      const compSize = dv.getUint32(cdPos + 20, true);
-      const nameLen = dv.getUint16(cdPos + 28, true);
-      const extraLen = dv.getUint16(cdPos + 30, true);
-      const commentLen = dv.getUint16(cdPos + 32, true);
-      const localOffset = dv.getUint32(cdPos + 42, true);
-      const fullName = new TextDecoder('utf-8').decode(bytes.slice(cdPos + 46, cdPos + 46 + nameLen));
-      cdPos += 46 + nameLen + extraLen + commentLen;
-      const baseName = fullName.split('/').pop() || '';
-      if (!baseName || baseName.startsWith('~$') || fullName.includes('__MACOSX/')) continue;
-      if (!matchRx.test(baseName)) continue;
-      if (localOffset + 30 > bytes.length || dv.getUint32(localOffset, true) !== 0x04034b50) continue;
-      const lNameLen = dv.getUint16(localOffset + 26, true);
-      const lExtraLen = dv.getUint16(localOffset + 28, true);
-      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
-      const slice = bytes.slice(dataStart, dataStart + compSize);
-      try {
-        let ab;
-        if (method === 0) {
-          ab = slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength);
-        } else if (method === 8 && typeof DecompressionStream === 'function') {
-          const ds = new DecompressionStream('deflate-raw');
-          const w = ds.writable.getWriter();
-          w.write(slice);
-          w.close();
-          ab = await new Response(ds.readable).arrayBuffer();
-        } else {
-          continue;
-        }
-        out.push({ name: baseName, folderPath: fullName, buffer: ab });
-      } catch (_) {}
-    }
-    return out;
+  function extractZipEntries(buffer, matchRx = OTDR_EXT_RX) {
+    return window.OTDR_ENGINE.extractZipEntries(buffer, matchRx);
   }
 
   async function readEntryRecursively(entry, prefix = '') {
@@ -986,10 +955,10 @@
             ${p || state.batchItems.length ? '<button type="button" class="btn tiny" data-otdr-clear>Limpar</button>' : ''}
           </div>
           <label class="otdr-dropzone" id="otdr-dropzone">
-            <input type="file" id="otdr-file-input" accept=".sor,.pdf,.txt,.csv,.zip" multiple>
+            <input type="file" id="otdr-file-input" accept=".sor,.pdf,.txt,.csv,.json,.zip" multiple>
             <div style="font-size:26px" aria-hidden="true">📡</div>
             <strong>Clique ou arraste arquivo(s), pasta de PDFs ou .ZIP</strong>
-            <span class="small muted">Telcordia SR-4731 (.SOR), PDFs VIAVI / Yokogawa AQ1000 / 1625 nm em lote ou individual</span>
+            <span class="small muted">Universal: .SOR (SR-4731 v1/v2), PDFs (VIAVI, EXFO, Yokogawa, Anritsu, Fluke, AFL, VeEX, 1625 nm), CSV/TXT/JSON</span>
           </label>
           <div class="btnrow" style="margin-top:10px;align-items:center">
             <label class="btn tiny" style="cursor:pointer">
@@ -1044,16 +1013,23 @@
           ${state.mode === 'ozmap' ? `
             <div class="grid">
               <div class="field">
+                <label for="otdr-pop-quick">Acesso rápido a POPs (${(state.selectedProject ? state.allPops.filter(x => x.project === state.selectedProject) : state.allPops).length})</label>
+                <select id="otdr-pop-quick">
+                  <option value="">— Escolher POP (ex.: Malembá, Capelinha, Socorro) —</option>
+                  ${(state.selectedProject ? state.allPops.filter(x => x.project === state.selectedProject) : state.allPops).map(pop => `<option value="${escHtml(pop.id)}" ${state.selectedOrigin?.id === pop.id ? 'selected' : ''}>${escHtml(pop.name)}${pop.cablesCount ? ` (${pop.cablesCount} cabo${pop.cablesCount > 1 ? 's' : ''})` : ' (sem cabo)'}</option>`).join('')}
+                </select>
+              </div>
+              <div class="field">
                 <label for="otdr-project">Projeto OZmap (opcional)</label>
                 <select id="otdr-project">
                   <option value="">Todos os projetos (${state.projects.length})</option>
                   ${state.projects.map(pr => `<option value="${escHtml(pr.id)}" ${state.selectedProject === pr.id ? 'selected' : ''}>${escHtml(pr.name)}</option>`).join('')}
                 </select>
               </div>
-              <div class="field">
-                <label for="otdr-oz-search">Buscar POP, Caixa (CEO/CTO) ou Cabo</label>
+              <div class="field full">
+                <label for="otdr-oz-search">Buscar POP, Caixa (CEO/CTO) ou Cabo (com ou sem acento)</label>
                 <div style="display:flex;gap:6px">
-                  <input id="otdr-oz-search" type="search" value="${escHtml(state.searchQuery)}" placeholder="POP, CEO, CTO ou cabo">
+                  <input id="otdr-oz-search" type="search" value="${escHtml(state.searchQuery)}" placeholder="Ex.: Malemba, Capelinha, CEO-01, FEEDER">
                   <button type="button" class="btn tiny" data-otdr-search ${state.searchBusy || !state.proxyOnline ? 'disabled' : ''}>${state.searchBusy ? '…' : 'Buscar'}</button>
                 </div>
               </div>
@@ -1326,6 +1302,10 @@
       }
       if (t.id === 'otdr-kml-input') { handleKmlFile(t.files?.[0]); return; }
       if (t.id === 'otdr-manual-unit') { state.manualUnit = t.value; render(); return; }
+      if (t.id === 'otdr-pop-quick') {
+        if (t.value) selectOzNode('pop', t.value);
+        return;
+      }
       if (t.id === 'otdr-project') { state.selectedProject = t.value; runOzSearch(); return; }
       if (t.id === 'otdr-cable-select') { state.selectedCableId = t.value; state.branchPath = []; return; }
       if (t.id === 'otdr-kml-cable') { state.kmlCableId = t.value; return; }

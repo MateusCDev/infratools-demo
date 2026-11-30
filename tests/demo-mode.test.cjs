@@ -80,7 +80,9 @@ test('modo demo autentica Gestor e Técnico, bloqueia POP SWAP e consolida dashb
   assert.ok(fleetMgr.state.vehicles.length >= 4);
 
   const fleetOp = handleDemoRpc(FLEET_ENDPOINT, { action: 'fleetLoad', token: 'DEMO-TECNICO-2026' });
-  assert.equal(fleetOp.ok, false);
+  assert.equal(fleetOp.ok, true);
+  const fleetInvalid = handleDemoRpc(FLEET_ENDPOINT, { action: 'fleetLoad', token: 'CHAVE-INVALIDA' });
+  assert.equal(fleetInvalid.ok, false);
 });
 
 test('repositório de portfólio não contém URLs reais, IDs de planilhas ou logos proprietárias', () => {

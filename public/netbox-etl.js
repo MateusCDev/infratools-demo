@@ -53,48 +53,8 @@
     return excelJsPromise;
   }
 
-  async function extractXlsxFromZip(buffer) {
-    const bytes = new Uint8Array(buffer);
-    const dv = new DataView(buffer);
-    let eocd = -1;
-    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65558); i--) {
-      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    }
-    if (eocd < 0) return [];
-    const total = dv.getUint16(eocd + 10, true);
-    let pos = dv.getUint32(eocd + 16, true);
-    const out = [];
-    for (let idx = 0; idx < total && pos + 46 <= bytes.length; idx++) {
-      if (dv.getUint32(pos, true) !== 0x02014b50) break;
-      const method = dv.getUint16(pos + 10, true);
-      const compSize = dv.getUint32(pos + 20, true);
-      const nameLen = dv.getUint16(pos + 28, true);
-      const extraLen = dv.getUint16(pos + 30, true);
-      const commentLen = dv.getUint16(pos + 32, true);
-      const localOffset = dv.getUint32(pos + 42, true);
-      const fullName = new TextDecoder('utf-8').decode(bytes.slice(pos + 46, pos + 46 + nameLen));
-      pos += 46 + nameLen + extraLen + commentLen;
-      const base = fullName.split('/').pop() || '';
-      if (!base || base.startsWith('~$') || fullName.includes('__MACOSX/') || !/\.xlsx$/i.test(base)) continue;
-      if (localOffset + 30 > bytes.length || dv.getUint32(localOffset, true) !== 0x04034b50) continue;
-      const lNameLen = dv.getUint16(localOffset + 26, true);
-      const lExtraLen = dv.getUint16(localOffset + 28, true);
-      const dataStart = localOffset + 30 + lNameLen + lExtraLen;
-      const slice = bytes.slice(dataStart, dataStart + compSize);
-      try {
-        let ab;
-        if (method === 0) ab = slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength);
-        else if (method === 8 && typeof DecompressionStream === 'function') {
-          const ds = new DecompressionStream('deflate-raw');
-          const w = ds.writable.getWriter();
-          w.write(slice);
-          w.close();
-          ab = await new Response(ds.readable).arrayBuffer();
-        } else continue;
-        out.push({ name: base, path: fullName, buffer: ab, size: ab.byteLength });
-      } catch (_) {}
-    }
-    return out;
+  function extractXlsxFromZip(buffer) {
+    return window.OTDR_ENGINE.extractZipEntries(buffer, /\.xlsx$/i);
   }
 
   function decodeA1Ref(ref) {

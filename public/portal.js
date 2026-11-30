@@ -33,6 +33,8 @@
     fibra: ['Fibra Import', 'Prepare arquivos KML e KMZ para importação no OZmap.', 'Engenharia']
   };
   const DEFAULT_ORDER = ['inspecoes', 'ativos', 'frota', 'fttx', 'otdr', 'viabilidade', 'netbox', 'fibra'];
+  const OPERATOR_MODULES = ['inspecoes', 'frota', 'otdr'];
+  const MANAGER_ONLY_MODULES = ['ativos', 'fttx', 'viabilidade', 'netbox', 'fibra'];
 
   function getSavedNavOrder() {
     try {
@@ -98,7 +100,7 @@
     overview.innerHTML = `<div class="overview-shell">
       <header class="overview-hero">
         <h1 id="overview-title" tabindex="-1">InfraTools · Telecom Ops Suite</h1>
-        <p>${manager ? 'Ambiente demonstrativo — acompanhe vistorias, ativos, SLA dos POPs, frota, OTDR em lote, viabilidade FTTH e ETL NetBox.' : 'Ambiente demonstrativo — registre vistorias de campo (inclusive offline), localize eventos OTDR e consulte viabilidade FTTH.'}</p>
+        <p>${manager ? 'Ambiente demonstrativo — acompanhe vistorias, ativos, SLA dos POPs, frota, OTDR universal, viabilidade FTTH e ETL NetBox.' : 'Ambiente demonstrativo — registre vistorias de campo, controle checklists da frota e localize eventos OTDR.'}</p>
         <div class="overview-account"><strong>${manager ? 'Gestão' : 'Operação'}</strong><span>${esc(googleUser.email)}</span></div>
       </header>
       <section id="overview-onboarding" class="overview-section overview-onboarding" aria-label="${manager ? 'Governança e ações rápidas' : 'Guia rápido de início'}"></section>
@@ -108,7 +110,7 @@
           <button type="button" class="btn tiny" data-open-menu-order>⇄ Organizar menu</button>
         </div>
         <div class="overview-modules">${(() => {
-          const allowed = manager ? DEFAULT_ORDER : ['inspecoes', 'otdr', 'viabilidade', 'fibra'];
+          const allowed = manager ? DEFAULT_ORDER : OPERATOR_MODULES;
           const ordered = getSavedNavOrder().filter(k => allowed.includes(k));
           return ordered.map(overviewModule).join('');
         })()}</div>
@@ -265,9 +267,13 @@
     document.body.dataset.portalModule = app.hidden ? module : 'inspecoes';
     for (const link of navigation.querySelectorAll('[data-module]')) {
       const target = link.dataset.module;
-      link.hidden = !isGoogleMode() ? target !== 'inspecoes' : ['ativos','frota','fttx','netbox'].includes(target) && !manager;
+      link.hidden = !isGoogleMode() ? target !== 'inspecoes' : MANAGER_ONLY_MODULES.includes(target) && !manager;
       if (target === module) link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
+    }
+    const extLinks = typeof navigation.querySelectorAll === 'function' ? navigation.querySelectorAll('[data-external-portal]') : [];
+    for (const extLink of extLinks) {
+      extLink.hidden = !signedIn || !manager;
     }
     if (showOverview) {
       if (!overview.hasChildNodes()) mountOverview();
@@ -280,10 +286,7 @@
         mountAssetsDashboard();
       }
     }
-    if (showFleet && !manager) {
-      fleetStatus.hidden = false;
-      fleetStatus.textContent = 'A Frota está disponível apenas para o perfil Gestão.';
-    } else if (showFleet && !fleetFrame) {
+    if (showFleet && !fleetFrame) {
       fleetStatus.hidden = true;
       fleetFrame = document.createElement('iframe');
       fleetFrame.className = 'portal-fleet-frame';
@@ -304,8 +307,12 @@
     if (showOtdr && typeof mountOtdrModule === 'function') {
       mountOtdrModule();
     }
-    if (showViability && typeof mountViabilityModule === 'function') {
-      mountViabilityModule();
+    if (showViability && viabilityPane) {
+      if (!manager) {
+        viabilityPane.innerHTML = '<p class="portal-module-status" role="status">A Viabilidade FTTH está disponível apenas para o perfil Gestão.</p>';
+      } else if (typeof mountViabilityModule === 'function') {
+        mountViabilityModule();
+      }
     }
     if (showNetbox && netboxPane) {
       if (!manager) {
@@ -314,12 +321,16 @@
         mountNetboxModule();
       }
     }
-    if (showFibra && !fibraFrame) {
-      fibraFrame = document.createElement('iframe');
-      fibraFrame.className = 'portal-fibra-frame';
-      fibraFrame.title = 'Fibra Import — preparação de KML e KMZ';
-      fibraFrame.src = new URL('../fibra-import/', location.origin + '/').href;
-      fibraPane.append(fibraFrame);
+    if (showFibra) {
+      if (!manager) {
+        fibraPane.innerHTML = '<p class="portal-module-status" role="status">O Fibra Import está disponível apenas para o perfil Gestão.</p>';
+      } else if (!fibraFrame) {
+        fibraFrame = document.createElement('iframe');
+        fibraFrame.className = 'portal-fibra-frame';
+        fibraFrame.title = 'Fibra Import — preparação de KML e KMZ';
+        fibraFrame.src = window.VOANET_SYNC_CONFIG?.fibraImportUrl || 'https://mateuscdev.github.io/fibra-import/';
+        fibraPane.append(fibraFrame);
+      }
     }
     if (changed) {
       window.scrollTo(0,scrollPositions[module] || 0);
@@ -405,7 +416,7 @@
   function openMenuOrderDialog() {
     if (!orderDialog || typeof orderDialog.showModal !== 'function') return;
     const manager = googleUser?.role === 'GESTAO';
-    const allowed = manager ? DEFAULT_ORDER : ['inspecoes', 'otdr', 'viabilidade', 'fibra'];
+    const allowed = manager ? DEFAULT_ORDER : OPERATOR_MODULES;
     const labelsMap = {
       inspecoes: 'Inspeções POPs', ativos: 'Ativos', frota: 'Frota',
       fttx: 'FTTx', otdr: 'OTDR + OZmap', viabilidade: 'Viabilidade FTTH',
@@ -500,16 +511,16 @@
       { id: 'central', label: 'Visão geral (Central)', sub: 'Resumo executivo, SLA e atalhos', cat: 'Navegação', run: () => openModule('central') },
       { id: 'inspecoes', label: 'Inspeções POPs', sub: 'Vistorias de campo, relatórios e pendências', cat: 'Campo', run: () => openModule('inspecoes') },
       { id: 'nova-insp', label: 'Nova inspeção de POP', sub: 'Iniciar vistoria agora', cat: 'Ação rápida', run: () => { history.pushState({}, '', './?modulo=inspecoes&visao=nova'); applyLocation(); } },
+      { id: 'frota', label: 'Frota', sub: 'Veículos, checklists e movimentações', cat: 'Operação', run: () => openModule('frota') },
+      { id: 'otdr', label: 'OTDR + OZmap (Pasta PDFs / .SOR)', sub: 'Análise individual ou em lote e mapa de calor', cat: 'Óptica', run: () => openModule('otdr') },
       ...(manager ? [
         { id: 'ativos', label: 'Dashboard de Ativos', sub: 'Saúde operacional, POPs críticos e séries', cat: 'Governança', run: () => openModule('ativos') },
-        { id: 'frota', label: 'Frota', sub: 'Veículos, checklists e movimentações', cat: 'Operação', run: () => openModule('frota') },
         { id: 'fttx', label: 'Levantamento FTTx', sub: 'Orçamento óptico, KML e materiais', cat: 'Engenharia', run: () => openModule('fttx') },
-        { id: 'netbox', label: 'ETL NetBox (SharePoint → NetBox)', sub: 'Importar planilhas Controle de Estações, simular e aplicar', cat: 'Automação ETL', run: () => openModule('netbox') }
+        { id: 'viabilidade', label: 'Viabilidade FTTH & Ocupação', sub: 'Consultar CTOs livres, drop e saturação no OZmap', cat: 'Óptica', run: () => openModule('viabilidade') },
+        { id: 'netbox', label: 'ETL NetBox (SharePoint → NetBox)', sub: 'Importar planilhas Controle de Estações, simular e aplicar', cat: 'Automação ETL', run: () => openModule('netbox') },
+        { id: 'fibra', label: 'Fibra Import', sub: 'Preparar arquivos KML/KMZ para o OZmap', cat: 'Engenharia', run: () => openModule('fibra') },
+        ...(document.querySelector('a[data-nav-key="links"]') ? [{ id: 'links', label: 'Central do Setor (Links)', sub: 'Abrir diretório de sistemas e ferramentas', cat: 'Links', run: () => window.open('./central-setor/', '_blank', 'noopener,noreferrer') }] : [])
       ] : []),
-      { id: 'otdr', label: 'OTDR + OZmap (Pasta PDFs / .SOR)', sub: 'Análise individual ou em lote e mapa de calor', cat: 'Óptica', run: () => openModule('otdr') },
-      { id: 'viabilidade', label: 'Viabilidade FTTH & Ocupação', sub: 'Consultar CTOs livres, drop e saturação no OZmap', cat: 'Óptica', run: () => openModule('viabilidade') },
-      { id: 'fibra', label: 'Fibra Import', sub: 'Preparar arquivos KML/KMZ para o OZmap', cat: 'Engenharia', run: () => openModule('fibra') },
-      ...(document.querySelector('a[data-nav-key="links"]') ? [{ id: 'links', label: 'Central do Setor (Links)', sub: 'Abrir diretório de sistemas e ferramentas', cat: 'Links', run: () => window.open('./central-setor/', '_blank', 'noopener,noreferrer') }] : []),
       { id: 'order', label: 'Organizar ordem do menu superior', sub: 'Reordenar módulos por arrastar e soltar', cat: 'Preferências', run: () => openMenuOrderDialog() },
       { id: 'theme', label: 'Alternar tema claro / escuro', sub: 'Mudar aparência da interface', cat: 'Preferências', run: () => document.getElementById('portal-theme-toggle')?.click() }
     ];
@@ -679,8 +690,8 @@
       applyLocation();
     },
     fleetSession(client) {
-      if (client === fleetFrame?.contentWindow && googleUser?.role === 'GESTAO' && googleAccessKey) {
-        return {key:googleAccessKey,email:googleUser.email};
+      if (client === fleetFrame?.contentWindow && ['GESTAO', 'OPERACAO'].includes(googleUser?.role) && googleAccessKey) {
+        return { key: googleAccessKey, email: googleUser.email, role: googleUser.role };
       }
       return null;
     },
