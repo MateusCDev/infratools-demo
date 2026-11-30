@@ -690,12 +690,12 @@
       const lng = Number(u.searchParams.get('lng')) || -46.651210;
       const radius = Math.min(2000, Math.max(50, Number(u.searchParams.get('radius')) || 300));
       const boxes = [
-        { id: 'cto-sp-012', name: 'CTO-SP-012 (Paulista)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat + 0.00055).toFixed(6)), lng: Number((lng - 0.00042).toFixed(6)), distanceMeters: 74, freePorts: 6, totalPorts: 16, usedPorts: 10, occupancyPct: 63, implanted: true, certified: true, pon: 'OLT-SP01 0/2/4', poleId: 'P-104' },
-        { id: 'cto-sp-014', name: 'CTO-SP-014 (Bela Vista)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat - 0.00085).toFixed(6)), lng: Number((lng + 0.00062).toFixed(6)), distanceMeters: 118, freePorts: 3, totalPorts: 8, usedPorts: 5, occupancyPct: 63, implanted: true, certified: true, pon: 'OLT-SP01 0/2/4', poleId: 'P-112' },
-        { id: 'cto-sp-019', name: 'CTO-SP-019 (Paraíso)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat + 0.00125).toFixed(6)), lng: Number((lng + 0.00095).toFixed(6)), distanceMeters: 175, freePorts: 1, totalPorts: 8, usedPorts: 7, occupancyPct: 88, implanted: true, certified: false, pon: 'OLT-SP01 0/2/5', poleId: 'P-128' }
+        { id: 'cto-sp-012', name: 'CTO-SP-012 (Paulista)', boxTypeCode: 'CTO 16P', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat + 0.00055).toFixed(6)), lng: Number((lng - 0.00042).toFixed(6)), distanceMeters: 74, freePorts: 6, totalPorts: 16, usedPorts: 10, occupancyPct: 63, implanted: true, certified: true, splitters: ['1:16 · OLT-SP01 0/2/4'] },
+        { id: 'cto-sp-014', name: 'CTO-SP-014 (Bela Vista)', boxTypeCode: 'CTO 8P', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat - 0.00085).toFixed(6)), lng: Number((lng + 0.00062).toFixed(6)), distanceMeters: 118, freePorts: 3, totalPorts: 8, usedPorts: 5, occupancyPct: 63, implanted: true, certified: true, splitters: ['1:8 · OLT-SP01 0/2/4'] },
+        { id: 'cto-sp-019', name: 'CTO-SP-019 (Paraíso)', boxTypeCode: 'CTO 8P', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat + 0.00125).toFixed(6)), lng: Number((lng + 0.00095).toFixed(6)), distanceMeters: 175, freePorts: 1, totalPorts: 8, usedPorts: 7, occupancyPct: 88, implanted: true, certified: false, splitters: ['1:8 · OLT-SP01 0/2/5'] }
       ].filter(b => b.distanceMeters <= radius);
       const refusedBoxes = [
-        { id: 'cto-sp-011', name: 'CTO-SP-011 (Lotada)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat - 0.00035).toFixed(6)), lng: Number((lng - 0.00038).toFixed(6)), distanceMeters: 52, freePorts: 0, totalPorts: 8, usedPorts: 8, occupancyPct: 100, implanted: true, certified: true, reason: 'Sem portas livres (100% ocupada)' }
+        { id: 'cto-sp-011', name: 'CTO-SP-011 (Lotada)', boxTypeCode: 'CTO 8P', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat - 0.00035).toFixed(6)), lng: Number((lng - 0.00038).toFixed(6)), distanceMeters: 52, freePorts: 0, totalPorts: 8, usedPorts: 8, occupancyPct: 100, implanted: true, certified: true, reasons: ['Sem portas livres (100% ocupada)'] }
       ].filter(b => b.distanceMeters <= radius);
       return {
         ok: true,
@@ -703,8 +703,8 @@
         point: { lat, lng },
         radius,
         summary: {
-          viableCount: boxes.length,
-          refusedCount: refusedBoxes.length,
+          viableBoxes: boxes.length,
+          refusedBoxes: refusedBoxes.length,
           totalFreePorts: boxes.reduce((s, b) => s + b.freePorts, 0),
           nearestDistanceMeters: boxes[0]?.distanceMeters ?? null
         },
@@ -716,32 +716,21 @@
     if (route === 'occupancy') {
       const project = String(u.searchParams.get('project') || 'prj-sp');
       const projectName = demoProjects.find(p => p.id === project)?.name || 'Metropolitano SP (Demo)';
-      const boxes = [
-        { id: 'cto-sp-011', name: 'CTO-SP-011', boxType: 'CTO 8P', implanted: true, certified: true, totalPorts: 8, usedPorts: 8, freePorts: 0, occupancyPct: 100, status: 'saturated', lat: -23.5654, lng: -46.6515 },
-        { id: 'cto-sp-019', name: 'CTO-SP-019', boxType: 'CTO 8P', implanted: true, certified: false, totalPorts: 8, usedPorts: 7, freePorts: 1, occupancyPct: 88, status: 'warning', lat: -23.5671, lng: -46.6502 },
-        { id: 'cto-sp-012', name: 'CTO-SP-012', boxType: 'CTO 16P', implanted: true, certified: true, totalPorts: 16, usedPorts: 10, freePorts: 6, occupancyPct: 63, status: 'healthy', lat: -23.5652, lng: -46.6508 },
-        { id: 'cto-sp-014', name: 'CTO-SP-014', boxType: 'CTO 8P', implanted: true, certified: true, totalPorts: 8, usedPorts: 5, freePorts: 3, occupancyPct: 63, status: 'healthy', lat: -23.5666, lng: -46.6518 },
-        { id: 'cto-sp-025', name: 'CTO-SP-025 (Projeto)', boxType: 'CTO 16P', implanted: false, certified: false, totalPorts: 16, usedPorts: 0, freePorts: 16, occupancyPct: 0, status: 'planned', lat: -23.5702, lng: -46.6470 }
+      const sampleBoxes = [
+        { id: 'cto-sp-011', name: 'CTO-SP-011', projectName, implanted: true, certified: true, draft: false, lat: -23.5654, lng: -46.6515 },
+        { id: 'cto-sp-019', name: 'CTO-SP-019', projectName, implanted: true, certified: false, draft: false, lat: -23.5671, lng: -46.6502 },
+        { id: 'cto-sp-012', name: 'CTO-SP-012', projectName, implanted: true, certified: true, draft: false, lat: -23.5652, lng: -46.6508 },
+        { id: 'cto-sp-014', name: 'CTO-SP-014', projectName, implanted: true, certified: true, draft: false, lat: -23.5666, lng: -46.6518 },
+        { id: 'cto-sp-025', name: 'CTO-SP-025 (Projeto)', projectName, implanted: false, certified: false, draft: true, lat: -23.5702, lng: -46.6470 }
       ];
       return {
         ok: true,
         project,
         projectName,
-        summary: {
-          totalBoxes: 5,
-          totalCtos: 5,
-          totalCables: 14,
-          cableKm: 18.4,
-          totalPorts: 56,
-          usedPorts: 30,
-          freePorts: 26,
-          occupancyPct: 54,
-          saturatedCount: 1,
-          warningCount: 1,
-          notImplantedCount: 1,
-          notCertifiedCount: 2
-        },
-        boxes
+        totals: { ctosTotal: 148, splittersTotal: 162, cablesTotal: 42 },
+        governance: { implantedPct: 86, certifiedPct: 72 },
+        splitters: { occupancyPct: 68, totalPorts: 1296, freePorts: 414 },
+        sampleBoxes
       };
     }
     return { ok: false, error: 'Rota OTDR demo não encontrada.' };

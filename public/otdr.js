@@ -1015,7 +1015,7 @@
               <div class="field">
                 <label for="otdr-pop-quick">Acesso rápido a POPs (${(state.selectedProject ? state.allPops.filter(x => x.project === state.selectedProject) : state.allPops).length})</label>
                 <select id="otdr-pop-quick">
-                  <option value="">— Escolher POP (ex.: Malembá, Capelinha, Socorro) —</option>
+                  <option value="">— Escolher POP (ex.: POP Centro Metropolitano) —</option>
                   ${(state.selectedProject ? state.allPops.filter(x => x.project === state.selectedProject) : state.allPops).map(pop => `<option value="${escHtml(pop.id)}" ${state.selectedOrigin?.id === pop.id ? 'selected' : ''}>${escHtml(pop.name)}${pop.cablesCount ? ` (${pop.cablesCount} cabo${pop.cablesCount > 1 ? 's' : ''})` : ' (sem cabo)'}</option>`).join('')}
                 </select>
               </div>
@@ -1029,7 +1029,7 @@
               <div class="field full">
                 <label for="otdr-oz-search">Buscar POP, Caixa (CEO/CTO) ou Cabo (com ou sem acento)</label>
                 <div style="display:flex;gap:6px">
-                  <input id="otdr-oz-search" type="search" value="${escHtml(state.searchQuery)}" placeholder="Ex.: Malemba, Capelinha, CEO-01, FEEDER">
+                  <input id="otdr-oz-search" type="search" value="${escHtml(state.searchQuery)}" placeholder="Ex.: POP Centro, CEO-SP-001, FEEDER">
                   <button type="button" class="btn tiny" data-otdr-search ${state.searchBusy || !state.proxyOnline ? 'disabled' : ''}>${state.searchBusy ? '…' : 'Buscar'}</button>
                 </div>
               </div>

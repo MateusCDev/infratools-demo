@@ -147,7 +147,8 @@
     if (!stats || !recent) return;
     const refreshButton = document.getElementById('overview-update');
     refreshButton.disabled = googleCentralBusy;
-    refreshButton.textContent = googleCentralBusy ? 'Atualizando…' : 'Atualizar dados';
+    const updStamp = googleCentralUpdated ? ` · ${new Date(googleCentralUpdated).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}` : '';
+    refreshButton.textContent = googleCentralBusy ? 'Atualizando…' : `↻ Atualizar dados${updStamp}`;
     const manager = googleUser.role === 'GESTAO';
     const localPending = records.filter(record => record.finalizedAt && !['sincronizado','processando'].includes(record.syncState)).length;
     const total = googleSummary?.total ?? (googleCentralUpdated ? googleCentralItems.length : null);
@@ -403,7 +404,7 @@
 
   document.addEventListener('click',event => {
     const link = event.target.closest('a[data-module]');
-    if (!link || !link.closest('.portal-header, #portal-overview') || event.button !== 0 ||
+    if (!link || !link.closest('.portal-header, #portal-sidebar, #portal-overview') || event.button !== 0 ||
       event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !isGoogleMode()) return;
     event.preventDefault();
     openModule(link.dataset.module,link.dataset.inspectionView);
@@ -573,7 +574,7 @@
         { id: 'fibra', label: 'Fibra Import', sub: 'Preparar arquivos KML/KMZ para o OZmap', cat: 'Engenharia', run: () => openModule('fibra') },
         ...(document.querySelector('a[data-nav-key="links"]') ? [{ id: 'links', label: 'Central do Setor (Links)', sub: 'Abrir diretório de sistemas e ferramentas', cat: 'Links', run: () => window.open('./central-setor/', '_blank', 'noopener,noreferrer') }] : [])
       ] : []),
-      { id: 'order', label: 'Organizar ordem do menu superior', sub: 'Reordenar módulos por arrastar e soltar', cat: 'Preferências', run: () => openMenuOrderDialog() },
+      { id: 'order', label: 'Organizar ordem do menu lateral', sub: 'Reordenar módulos por arrastar e soltar', cat: 'Preferências', run: () => openMenuOrderDialog() },
       { id: 'theme', label: 'Alternar tema claro / escuro', sub: 'Mudar aparência da interface', cat: 'Preferências', run: () => document.getElementById('portal-theme-toggle')?.click() }
     ];
 
@@ -597,7 +598,7 @@
 
     cmdDialog.innerHTML = `<div class="portal-cmd-box">
       <div class="portal-cmd-head">
-        <span aria-hidden="true">⌕</span>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;color:var(--portal-muted)"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="portal-cmd-input" type="search" placeholder="Ir para módulo ou ação (ex.: OTDR, NetBox, Viabilidade, Tema)…" autocomplete="off" aria-labelledby="portal-cmd-title">
         <span id="portal-cmd-title" hidden>Busca rápida</span>
         <kbd>Esc</kbd>
@@ -715,6 +716,26 @@
         openModule(chosen.dataset.module);
       }
     }
+  });
+
+  // Atualização automática inteligente ao voltar para a aba ou recuperar conexão (throttled a cada 3 min)
+  let lastAutoRefreshAt = Date.now();
+  function maybeAutoRefreshData() {
+    if (!googleUser || !isGoogleMode() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
+    const now = Date.now();
+    if (now - lastAutoRefreshAt < 180_000) return;
+    lastAutoRefreshAt = now;
+    if (typeof googleRefreshCentral === 'function' && !googleCentralBusy) googleRefreshCentral();
+    if (activeModule === 'ativos' && googleUser.role === 'GESTAO' && typeof loadAssetsDashboard === 'function') {
+      loadAssetsDashboard(false);
+    }
+  }
+  document.addEventListener?.('visibilitychange', () => {
+    if (!document.hidden) maybeAutoRefreshData();
+  });
+  window.addEventListener?.('online', () => {
+    lastAutoRefreshAt = 0;
+    maybeAutoRefreshData();
   });
 
   window.VOANET_PORTAL = Object.freeze({

@@ -256,28 +256,30 @@
           ${vState.copyNotice ? `<p class="small muted" role="status">${escV(vState.copyNotice)}</p>` : ''}
 
           <div class="viab-kpis">
-            <div class="viab-kpi ok"><strong>${r.summary.viableBoxes}</strong><span>CTOs viáveis</span></div>
-            <div class="viab-kpi info"><strong>${r.summary.totalFreePorts}</strong><span>Portas livres</span></div>
-            <div class="viab-kpi"><strong>${r.summary.nearestDistanceMeters !== null ? r.summary.nearestDistanceMeters + ' m' : '—'}</strong><span>Drop mais curto</span></div>
-            <div class="viab-kpi ${r.summary.refusedBoxes ? 'warn' : ''}"><strong>${r.summary.refusedBoxes}</strong><span>Caixas recusadas no raio</span></div>
+            <div class="viab-kpi ok"><strong>${r.summary?.viableBoxes ?? r.summary?.viableCount ?? (r.boxes || []).length}</strong><span>CTOs viáveis</span></div>
+            <div class="viab-kpi info"><strong>${r.summary?.totalFreePorts ?? 0}</strong><span>Portas livres</span></div>
+            <div class="viab-kpi"><strong>${r.summary?.nearestDistanceMeters != null ? r.summary.nearestDistanceMeters + ' m' : '—'}</strong><span>Drop mais curto</span></div>
+            <div class="viab-kpi ${(r.summary?.refusedBoxes ?? r.summary?.refusedCount ?? (r.refusedBoxes || []).length) ? 'warn' : ''}"><strong>${r.summary?.refusedBoxes ?? r.summary?.refusedCount ?? (r.refusedBoxes || []).length}</strong><span>Caixas recusadas no raio</span></div>
           </div>
 
           <div id="viab-map-box" class="viab-map"></div>
 
-          <h3>CTOs viáveis no raio (${r.boxes.length})</h3>
+          <h3>CTOs viáveis no raio (${(r.boxes || []).length})</h3>
           <div class="table-scroll">
             <table class="data-table">
               <thead><tr><th>Caixa</th><th>Projeto</th><th>Distância drop</th><th>Portas livres</th><th>Ocupação</th><th>Splitters</th><th>Status OZmap</th></tr></thead>
               <tbody>
-                ${r.boxes.length ? r.boxes.map(b => {
-                  const barColor = b.occupancyPct >= 85 ? '#c91c27' : b.occupancyPct >= 60 ? '#d98212' : '#168653';
+                ${(r.boxes || []).length ? (r.boxes || []).map(b => {
+                  const pct = Number(b.occupancyPct) || 0;
+                  const barColor = pct >= 85 ? '#c91c27' : pct >= 60 ? '#d98212' : '#168653';
+                  const spl = Array.isArray(b.splitters) ? b.splitters.join(', ') : (b.pon || '—');
                   return `<tr>
-                    <td><strong>${escV(b.name)}</strong><br><small class="muted">${escV(b.boxTypeCode)}</small></td>
+                    <td><strong>${escV(b.name)}</strong><br><small class="muted">${escV(b.boxTypeCode || 'CTO')}</small></td>
                     <td>${escV(b.projectName || '—')}</td>
                     <td><strong>${b.distanceMeters} m</strong></td>
                     <td><span class="tag green">${b.freePorts} livres</span> <small class="muted">/ ${b.totalPorts}</small></td>
-                    <td><span class="viab-occ-bar"><i style="width:${b.occupancyPct}%;background:${barColor}"></i></span>${b.occupancyPct}%</td>
-                    <td class="small">${escV(b.splitters.join(', ') || '—')}</td>
+                    <td><span class="viab-occ-bar"><i style="width:${pct}%;background:${barColor}"></i></span>${pct}%</td>
+                    <td class="small">${escV(spl || '—')}</td>
                     <td>${b.implanted ? '<span class="tag green">Implantada</span>' : '<span class="tag amber">Projeto</span>'} ${b.certified ? '<span class="tag green">Certificada</span>' : ''}</td>
                   </tr>`;
                 }).join('') : '<tr><td colspan="7" class="muted">Nenhuma CTO viável encontrada neste raio.</td></tr>'}
@@ -285,12 +287,15 @@
             </table>
           </div>
 
-          ${r.refusedBoxes.length ? `<details style="margin-top:14px">
-            <summary style="cursor:pointer;font-weight:700">Ver caixas no raio não atendíveis (${r.refusedBoxes.length})</summary>
+          ${(r.refusedBoxes || []).length ? `<details style="margin-top:14px">
+            <summary style="cursor:pointer;font-weight:700">Ver caixas no raio não atendíveis (${(r.refusedBoxes || []).length})</summary>
             <div class="table-scroll" style="margin-top:8px">
               <table class="data-table">
                 <thead><tr><th>Caixa</th><th>Tipo</th><th>Projeto</th><th>Distância</th><th>Motivo da recusa</th></tr></thead>
-                <tbody>${r.refusedBoxes.map(b => `<tr><td><strong>${escV(b.name)}</strong></td><td>${escV(b.boxTypeCode)}</td><td>${escV(b.projectName || '—')}</td><td>${b.distanceMeters} m</td><td class="small">${escV(b.reasons.join(' · '))}</td></tr>`).join('')}</tbody>
+                <tbody>${(r.refusedBoxes || []).map(b => {
+                  const why = Array.isArray(b.reasons) ? b.reasons.join(' · ') : (b.reason || 'Sem disponibilidade');
+                  return `<tr><td><strong>${escV(b.name)}</strong></td><td>${escV(b.boxTypeCode || 'CTO')}</td><td>${escV(b.projectName || '—')}</td><td>${b.distanceMeters} m</td><td class="small">${escV(why)}</td></tr>`;
+                }).join('')}</tbody>
               </table>
             </div>
           </details>` : ''}
@@ -312,32 +317,45 @@
           ${vState.occError ? `<p class="notice" role="alert" style="margin-top:12px">${escV(vState.occError)}</p>` : ''}
         </section>
 
-        ${occ ? `<section class="card">
+        ${occ ? (() => {
+          const totals = occ.totals || {
+            ctosTotal: occ.summary?.totalCtos ?? occ.summary?.totalBoxes ?? 0,
+            splittersTotal: occ.summary?.splittersTotal ?? occ.summary?.totalCtos ?? 0,
+            cablesTotal: occ.summary?.totalCables ?? 0
+          };
+          const gov = occ.governance || {
+            implantedPct: occ.summary?.totalCtos ? Math.round(((occ.summary.totalCtos - (occ.summary.notImplantedCount || 0)) / occ.summary.totalCtos) * 100) : 0,
+            certifiedPct: occ.summary?.totalCtos ? Math.round(((occ.summary.totalCtos - (occ.summary.notCertifiedCount || 0)) / occ.summary.totalCtos) * 100) : 0
+          };
+          const spl = occ.splitters || { occupancyPct: occ.summary?.occupancyPct ?? 0 };
+          const list = occ.sampleBoxes || occ.boxes || [];
+          return `<section class="card">
           <div class="card-head">
-            <div><h2>${escV(occ.projectName)}</h2><p class="muted small">Indicadores consolidados diretamente da API v2 do OZmap (amostra de até 200 CTOs e 200 splitters).</p></div>
+            <div><h2>${escV(occ.projectName || 'Projeto OZmap')}</h2><p class="muted small">Indicadores consolidados diretamente da API v2 do OZmap (amostra de até 200 CTOs e 200 splitters).</p></div>
           </div>
           <div class="viab-kpis">
-            <div class="viab-kpi info"><strong>${occ.totals.ctosTotal.toLocaleString('pt-BR')}</strong><span>Total de CTOs</span></div>
-            <div class="viab-kpi"><strong>${occ.totals.splittersTotal.toLocaleString('pt-BR')}</strong><span>Splitters cadastrados</span></div>
-            <div class="viab-kpi"><strong>${occ.totals.cablesTotal.toLocaleString('pt-BR')}</strong><span>Cabos no projeto</span></div>
-            <div class="viab-kpi ok"><strong>${occ.governance.implantedPct}%</strong><span>CTOs implantadas</span></div>
-            <div class="viab-kpi ${occ.governance.certifiedPct < 50 ? 'warn' : 'ok'}"><strong>${occ.governance.certifiedPct}%</strong><span>CTOs certificadas</span></div>
-            <div class="viab-kpi ${occ.splitters.occupancyPct >= 80 ? 'crit' : 'ok'}"><strong>${occ.splitters.occupancyPct}%</strong><span>Ocupação estimada</span></div>
+            <div class="viab-kpi info"><strong>${Number(totals.ctosTotal || 0).toLocaleString('pt-BR')}</strong><span>Total de CTOs</span></div>
+            <div class="viab-kpi"><strong>${Number(totals.splittersTotal || 0).toLocaleString('pt-BR')}</strong><span>Splitters cadastrados</span></div>
+            <div class="viab-kpi"><strong>${Number(totals.cablesTotal || 0).toLocaleString('pt-BR')}</strong><span>Cabos no projeto</span></div>
+            <div class="viab-kpi ok"><strong>${gov.implantedPct}%</strong><span>CTOs implantadas</span></div>
+            <div class="viab-kpi ${gov.certifiedPct < 50 ? 'warn' : 'ok'}"><strong>${gov.certifiedPct}%</strong><span>CTOs certificadas</span></div>
+            <div class="viab-kpi ${spl.occupancyPct >= 80 ? 'crit' : 'ok'}"><strong>${spl.occupancyPct}%</strong><span>Ocupação estimada</span></div>
           </div>
           <div class="table-scroll">
             <table class="data-table">
               <thead><tr><th>CTO</th><th>Projeto</th><th>Implantação</th><th>Certificação</th><th>Coordenadas</th><th>Ação</th></tr></thead>
-              <tbody>${(occ.sampleBoxes || []).map(b => `<tr>
+              <tbody>${list.map(b => `<tr>
                 <td><strong>${escV(b.name)}</strong></td>
-                <td>${escV(b.projectName || '—')}</td>
+                <td>${escV(b.projectName || occ.projectName || '—')}</td>
                 <td>${b.implanted ? '<span class="tag green">Implantada</span>' : '<span class="tag amber">Em projeto</span>'}${b.draft ? ' <span class="tag red">Rascunho</span>' : ''}</td>
                 <td>${b.certified ? '<span class="tag green">Certificada</span>' : '<span class="tag">Pendente</span>'}</td>
-                <td class="small">${b.lat !== null ? `${b.lat.toFixed(5)}, ${b.lng.toFixed(5)}` : '—'}</td>
-                <td>${b.lat !== null ? `<button type="button" class="btn tiny" data-viab-check-pt="${b.lat},${b.lng}">Ver viabilidade</button>` : '—'}</td>
-              </tr>`).join('')}</tbody>
+                <td class="small">${b.lat != null && b.lng != null ? `${Number(b.lat).toFixed(5)}, ${Number(b.lng).toFixed(5)}` : '—'}</td>
+                <td>${b.lat != null && b.lng != null ? `<button type="button" class="btn tiny" data-viab-check-pt="${b.lat},${b.lng}">Ver viabilidade</button>` : '—'}</td>
+              </tr>`).join('') || '<tr><td colspan="6" class="muted">Nenhuma CTO listada na amostra.</td></tr>'}</tbody>
             </table>
           </div>
-        </section>` : ''}
+        </section>`;
+        })() : ''}
       `}
     </div>`;
   }

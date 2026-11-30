@@ -11,6 +11,7 @@ const ASSET_DASH_STATUS_META = {
 let assetDashState = {
   loading: false,
   loaded: false,
+  loadedAt: 0,
   error: '',
   data: null,
   tab: 'assets',
@@ -645,7 +646,7 @@ function renderAssetsDashboard() {
       <div class="ad-filters-grid">
         <label class="ad-filter-field">
           <span>Buscar por nº de série, patrimônio, modelo ou POP</span>
-          <input id="ad-search-input" type="search" placeholder="Ex.: SN1234, PAT-0042, Huawei, OLT, POP Centro…" value="${esc(assetDashState.search)}">
+          <input id="ad-search-input" type="search" placeholder="Ex.: SN1234, PAT-0042, Huawei, OLT, Curralinho…" value="${esc(assetDashState.search)}">
         </label>
         <label class="ad-filter-field">
           <span>POP / Estação</span>
@@ -752,6 +753,7 @@ async function loadAssetsDashboard(forceRefresh = false) {
     if (typeof googleSession !== 'undefined' && session !== googleSession) return;
     assetDashState.data = res;
     assetDashState.loaded = true;
+    assetDashState.loadedAt = Date.now();
   } catch (error) {
     if (typeof googleSession !== 'undefined' && session !== googleSession) return;
     assetDashState.error = error.message || 'Falha ao consultar a base de ativos.';
@@ -860,7 +862,8 @@ async function buildAssetsWorkbook(metrics, filters) {
 
 function mountAssetsDashboard() {
   adApplyUrlFilters();
-  if (!assetDashState.loaded && !assetDashState.loading) {
+  const staleData = assetDashState.loaded && (Date.now() - (assetDashState.loadedAt || 0) > 300_000);
+  if ((!assetDashState.loaded || staleData) && !assetDashState.loading) {
     loadAssetsDashboard(false);
   } else {
     renderAssetsDashboard();
@@ -927,8 +930,11 @@ async function buildAssetsExecutivePdf(metrics, filters, refreshedAt) {
       y = 790;
     }
   };
-  draw('InfraTools', 44, 784, 17, bold, red);
-  draw('TELECOM OPS SUITE', 44, 771, 7.5, bold, muted);
+  try {
+    const res = await fetch('./brand-logo.svg');
+    const logo = await doc.embedPng(await res.arrayBuffer());
+    page.drawImage(logo, { x: 44, y: 774, width: 112, height: 112 * logo.height / logo.width });
+  } catch (_) { draw('VOANET', 44, 782, 16, bold, red); }
   draw('Relatório Executivo — Parque de Ativos POPs', 172, 790, 15, bold, ink, 380);
   const activeFilterNote = [filters.station && 'POP: ' + filters.station, filters.category && 'Cat.: ' + filters.category, filters.status && 'Status: ' + filters.status, filters.search && 'Busca: ' + filters.search].filter(Boolean).join(' · ') || 'Base completa (sem filtros)';
   draw('Gerado em ' + new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date()) + ' · ' + activeFilterNote, 172, 773, 8.5, regular, muted, 380);
