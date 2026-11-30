@@ -675,6 +675,75 @@
         ozmapUrl: ''
       };
     }
+    if (route === 'geocode') {
+      const q = String(u.searchParams.get('q') || '').trim();
+      return {
+        ok: true,
+        results: [
+          { label: (q ? q + ' — ' : '') + 'Av. Paulista, 1578, Bela Vista, São Paulo - SP', lat: -23.561414, lng: -46.655881 },
+          { label: 'Rua Vergueiro, 1000, Paraíso, São Paulo - SP', lat: -23.573950, lng: -46.643100 }
+        ]
+      };
+    }
+    if (route === 'viability') {
+      const lat = Number(u.searchParams.get('lat')) || -23.565820;
+      const lng = Number(u.searchParams.get('lng')) || -46.651210;
+      const radius = Math.min(2000, Math.max(50, Number(u.searchParams.get('radius')) || 300));
+      const boxes = [
+        { id: 'cto-sp-012', name: 'CTO-SP-012 (Paulista)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat + 0.00055).toFixed(6)), lng: Number((lng - 0.00042).toFixed(6)), distanceMeters: 74, freePorts: 6, totalPorts: 16, usedPorts: 10, occupancyPct: 63, implanted: true, certified: true, pon: 'OLT-SP01 0/2/4', poleId: 'P-104' },
+        { id: 'cto-sp-014', name: 'CTO-SP-014 (Bela Vista)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat - 0.00085).toFixed(6)), lng: Number((lng + 0.00062).toFixed(6)), distanceMeters: 118, freePorts: 3, totalPorts: 8, usedPorts: 5, occupancyPct: 63, implanted: true, certified: true, pon: 'OLT-SP01 0/2/4', poleId: 'P-112' },
+        { id: 'cto-sp-019', name: 'CTO-SP-019 (Paraíso)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat + 0.00125).toFixed(6)), lng: Number((lng + 0.00095).toFixed(6)), distanceMeters: 175, freePorts: 1, totalPorts: 8, usedPorts: 7, occupancyPct: 88, implanted: true, certified: false, pon: 'OLT-SP01 0/2/5', poleId: 'P-128' }
+      ].filter(b => b.distanceMeters <= radius);
+      const refusedBoxes = [
+        { id: 'cto-sp-011', name: 'CTO-SP-011 (Lotada)', project: 'prj-sp', projectName: 'Metropolitano SP (Demo)', lat: Number((lat - 0.00035).toFixed(6)), lng: Number((lng - 0.00038).toFixed(6)), distanceMeters: 52, freePorts: 0, totalPorts: 8, usedPorts: 8, occupancyPct: 100, implanted: true, certified: true, reason: 'Sem portas livres (100% ocupada)' }
+      ].filter(b => b.distanceMeters <= radius);
+      return {
+        ok: true,
+        viable: boxes.length > 0,
+        point: { lat, lng },
+        radius,
+        summary: {
+          viableCount: boxes.length,
+          refusedCount: refusedBoxes.length,
+          totalFreePorts: boxes.reduce((s, b) => s + b.freePorts, 0),
+          nearestDistanceMeters: boxes[0]?.distanceMeters ?? null
+        },
+        boxes,
+        refusedBoxes,
+        ozmapUrl: ''
+      };
+    }
+    if (route === 'occupancy') {
+      const project = String(u.searchParams.get('project') || 'prj-sp');
+      const projectName = demoProjects.find(p => p.id === project)?.name || 'Metropolitano SP (Demo)';
+      const boxes = [
+        { id: 'cto-sp-011', name: 'CTO-SP-011', boxType: 'CTO 8P', implanted: true, certified: true, totalPorts: 8, usedPorts: 8, freePorts: 0, occupancyPct: 100, status: 'saturated', lat: -23.5654, lng: -46.6515 },
+        { id: 'cto-sp-019', name: 'CTO-SP-019', boxType: 'CTO 8P', implanted: true, certified: false, totalPorts: 8, usedPorts: 7, freePorts: 1, occupancyPct: 88, status: 'warning', lat: -23.5671, lng: -46.6502 },
+        { id: 'cto-sp-012', name: 'CTO-SP-012', boxType: 'CTO 16P', implanted: true, certified: true, totalPorts: 16, usedPorts: 10, freePorts: 6, occupancyPct: 63, status: 'healthy', lat: -23.5652, lng: -46.6508 },
+        { id: 'cto-sp-014', name: 'CTO-SP-014', boxType: 'CTO 8P', implanted: true, certified: true, totalPorts: 8, usedPorts: 5, freePorts: 3, occupancyPct: 63, status: 'healthy', lat: -23.5666, lng: -46.6518 },
+        { id: 'cto-sp-025', name: 'CTO-SP-025 (Projeto)', boxType: 'CTO 16P', implanted: false, certified: false, totalPorts: 16, usedPorts: 0, freePorts: 16, occupancyPct: 0, status: 'planned', lat: -23.5702, lng: -46.6470 }
+      ];
+      return {
+        ok: true,
+        project,
+        projectName,
+        summary: {
+          totalBoxes: 5,
+          totalCtos: 5,
+          totalCables: 14,
+          cableKm: 18.4,
+          totalPorts: 56,
+          usedPorts: 30,
+          freePorts: 26,
+          occupancyPct: 54,
+          saturatedCount: 1,
+          warningCount: 1,
+          notImplantedCount: 1,
+          notCertifiedCount: 2
+        },
+        boxes
+      };
+    }
     return { ok: false, error: 'Rota OTDR demo não encontrada.' };
   }
 
@@ -698,6 +767,16 @@
       return nativeFetch(resource, init);
     };
   }
+
+  try {
+    if (typeof localStorage !== 'undefined' && !localStorage.getItem('infratools_otdr_incidents_v1')) {
+      localStorage.setItem('infratools_otdr_incidents_v1', JSON.stringify([
+        { id: 'INC-DEMO1', date: '18/11/2026', createdAt: '2026-11-18T14:20:00Z', kind: 'Rompimento', cause: 'Caminhão / carga alta', os: 'OS-8421', team: 'Equipe SP-01', note: 'Rompimento aéreo próximo à faixa de ônibus.', cable: 'FEEDER-SP01-48FO', prevBox: 'CEO-SP-001 (Av. Paulista)', nextBox: 'CTO-SP-009 (Paraíso)', distanceMeters: 1240, lat: -23.565910, lng: -46.651180 },
+        { id: 'INC-DEMO2', date: '25/11/2026', createdAt: '2026-11-25T09:45:00Z', kind: 'Rompimento', cause: 'Caminhão / carga alta', os: 'OS-8590', team: 'Equipe SP-02', note: 'Reincidência no mesmo vão (recomendar elevação de cabo).', cable: 'FEEDER-SP01-48FO', prevBox: 'CEO-SP-001 (Av. Paulista)', nextBox: 'CTO-SP-009 (Paraíso)', distanceMeters: 1295, lat: -23.566120, lng: -46.650990 },
+        { id: 'INC-DEMO3', date: '29/11/2026', createdAt: '2026-11-29T16:10:00Z', kind: 'Atenuação alta', cause: 'Poda / árvore', os: 'OS-8644', team: 'Equipe SP-01', note: 'Microcurvatura na entrada da bandeja (+1.8 dB em 1550 nm).', cable: 'FEEDER-SP01-48FO', prevBox: 'POP Centro Metropolitano', nextBox: 'CEO-SP-001 (Av. Paulista)', distanceMeters: 640, lat: -23.563600, lng: -46.653500 }
+      ]));
+    }
+  } catch (_) {}
 
   global.INFRATOOLS_DEMO_BACKEND = {
     PORTAL_ENDPOINT,

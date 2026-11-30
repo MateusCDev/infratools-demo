@@ -1060,17 +1060,17 @@ body:not([data-portal-module="inspecoes"]) #goHome { display: none; }
 .overview-icon-links::before { width: 15px; height: 9px; border-radius: 999px; transform: rotate(-35deg); }
 .overview-icon-links::after { width: 8px; height: 2px; background: currentColor; transform: rotate(-35deg); }
 
-
-/* Modo Demo (Portfólio) */
-.demo-banner{border:1px solid #c9dff7;background:#f0f7ff;color:#173d66;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.45}
-.demo-banner strong{display:block;font-size:13px;margin-bottom:4px;color:#0f2e50}
-.demo-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 6px}
-.demo-quick-actions .btn{width:100%;font-size:13px;padding:11px 12px}
-.demo-reset-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
-.demo-reset-row code{white-space:nowrap}
-.demo-reset-row .btn{white-space:nowrap}
-.demo-divider{display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:var(--muted);font-size:12px}
-.demo-divider::before,.demo-divider::after{content:"";flex:1;height:1px;background:var(--line)}
-[data-theme="dark"] .demo-banner{background:#142437;border-color:#26466b;color:#cde2fa}
-[data-theme="dark"] .demo-banner strong{color:#f0f6ff}
-@media(max-width:520px){.demo-quick-actions{grid-template-columns:1fr}}
+.overview-icon-viabilidade::before { width: 15px; height: 15px; border-radius: 50%; }
+.overview-icon-viabilidade::after { width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px var(--portal-surface); }
+.portal-order-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.portal-order-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border: 1px solid var(--portal-line); border-radius: 10px;
+  background: var(--portal-bg); cursor: grab;
+}
+.portal-order-item strong { flex: 1; font-size: 14px; }
+.portal-order-handle { color: var(--portal-muted); font-weight: 800; letter-spacing: -1px; user-select: none; }
+.portal-order-item.is-dragging { opacity: .45; }
+.portal-order-item.is-over { border-color: var(--portal-red); background: var(--portal-red-soft); }
+html[data-theme="dark"] .portal-order-item { background: #1b273a; border-color: var(--portal-line); color: var(--portal-ink); }
+html[data-theme="dark"] .portal-order-item.is-over { background: rgba(224, 53, 75, .22); border-color: #e0354b; }

@@ -8,10 +8,14 @@
   const assetsPane = document.getElementById('portal-assets-pane');
   const fttxPane = document.getElementById('portal-fttx-pane');
   const otdrPane = document.getElementById('portal-otdr-pane');
+  const viabilityPane = document.getElementById('portal-viability-pane');
   const fibraPane = document.getElementById('portal-fibra-pane');
   const navigation = document.querySelector('.portal-tabs');
   const brand = document.querySelector('.portal-brand');
   const signOut = document.getElementById('portal-signout');
+  const orderBtn = document.getElementById('portal-order-btn');
+  const orderDialog = document.getElementById('portal-order-dialog');
+  const NAV_ORDER_KEY = 'voanet_nav_order_v1';
   const currentScript = new URL(document.currentScript.src);
   const version = currentScript.searchParams.get('v');
   const fleetUrl = new URL('./frota/', currentScript);
@@ -20,9 +24,47 @@
     ativos: ['Ativos', 'Acompanhe saúde operacional, ranking de POPs críticos, séries e patrimônios.'],
     frota: ['Frota', 'Acompanhe veículos, checklists e movimentações.'],
     fttx: ['Levantamento FTTx', 'Estime materiais e custos de rede e exporte a lista para o almoxarifado.'],
-    otdr: ['OTDR + OZmap', 'Analise arquivos .SOR/PDF do OTDR e localize rompimentos e atenuações no mapa.'],
+    otdr: ['OTDR + OZmap', 'Envie arquivos .SOR ou PDF do OTDR, localize rompimentos no OZmap e veja o mapa de calor.'],
+    viabilidade: ['Viabilidade FTTH', 'Consulte CTOs disponíveis, portas livres, drop e ocupação por projeto no OZmap.'],
     fibra: ['Fibra Import', 'Prepare arquivos KML e KMZ para importação no OZmap.']
   };
+  const DEFAULT_ORDER = ['inspecoes', 'ativos', 'frota', 'fttx', 'otdr', 'viabilidade', 'fibra'];
+
+  function getSavedNavOrder() {
+    try {
+      const raw = localStorage.getItem(NAV_ORDER_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length) {
+        const valid = parsed.filter(k => DEFAULT_ORDER.includes(k));
+        return [...valid, ...DEFAULT_ORDER.filter(k => !valid.includes(k))];
+      }
+    } catch (_) {}
+    return [...DEFAULT_ORDER];
+  }
+
+  function saveNavOrder(order) {
+    try { localStorage.setItem(NAV_ORDER_KEY, JSON.stringify(order)); } catch (_) {}
+  }
+
+  function applyNavOrder() {
+    if (!navigation || typeof navigation.appendChild !== 'function' || typeof navigation.querySelectorAll !== 'function') return;
+    const order = getSavedNavOrder();
+    const centralLink = typeof navigation.querySelector === 'function' ? navigation.querySelector('a[data-module="central"]') : null;
+    const linksByKey = new Map();
+    for (const a of navigation.querySelectorAll('a')) {
+      const k = a.dataset?.navKey || a.dataset?.module;
+      if (k && k !== 'central') linksByKey.set(k, a);
+    }
+    const ordered = [];
+    if (centralLink) ordered.push(centralLink);
+    for (const k of order) {
+      if (linksByKey.has(k)) ordered.push(linksByKey.get(k));
+    }
+    for (const [k, el] of linksByKey) {
+      if (!order.includes(k)) ordered.push(el);
+    }
+    for (const el of ordered) navigation.appendChild(el);
+  }
   const scrollPositions = {};
   let activeModule;
   let fleetFrame;
@@ -52,13 +94,20 @@
     overview.innerHTML = `<div class="overview-shell">
       <header class="overview-hero">
         <h1 id="overview-title" tabindex="-1">InfraTools · Telecom Ops Suite</h1>
-        <p>${manager ? 'Ambiente demonstrativo — acompanhe vistorias, ativos, SLA dos POPs, frota e levantamentos FTTx.' : 'Ambiente demonstrativo — registre vistorias de campo (inclusive offline) e acompanhe seus envios.'}</p>
+        <p>${manager ? 'Ambiente demonstrativo — acompanhe vistorias, ativos, SLA dos POPs, frota, OTDR, viabilidade FTTH e levantamentos FTTx.' : 'Ambiente demonstrativo — registre vistorias de campo (inclusive offline), localize eventos OTDR e consulte viabilidade FTTH.'}</p>
         <div class="overview-account"><strong>${manager ? 'Gestão' : 'Operação'}</strong><span>${esc(googleUser.email)}</span></div>
       </header>
       <section id="overview-onboarding" class="overview-section overview-onboarding" aria-label="${manager ? 'Governança e ações rápidas' : 'Guia rápido de início'}"></section>
       <section class="overview-section" aria-labelledby="overview-modules-title">
-        <h2 id="overview-modules-title">Módulos</h2>
-        <div class="overview-modules">${(manager ? Object.keys(modules) : ['inspecoes','otdr','fibra']).map(overviewModule).join('')}</div>
+        <div class="overview-section-heading">
+          <h2 id="overview-modules-title">Módulos</h2>
+          <button type="button" class="btn tiny" data-open-menu-order>⇄ Organizar menu</button>
+        </div>
+        <div class="overview-modules">${(() => {
+          const allowed = manager ? DEFAULT_ORDER : ['inspecoes', 'otdr', 'viabilidade', 'fibra'];
+          const ordered = getSavedNavOrder().filter(k => allowed.includes(k));
+          return ordered.map(overviewModule).join('');
+        })()}</div>
       </section>
       <section class="overview-section overview-activity" aria-labelledby="overview-activity-title">
         <div class="overview-section-heading">
@@ -110,9 +159,11 @@
           </div>
           <div class="btnrow">
             <a class="btn tiny primary" href="./?modulo=ativos" data-module="ativos">Abrir Dashboard de Ativos</a>
+            <a class="btn tiny" href="./?modulo=otdr" data-module="otdr">OTDR + OZmap</a>
             <a class="btn tiny" href="./?modulo=inspecoes&visao=pendencias" data-module="inspecoes" data-inspection-view="pendencias">Pendências de ativos${pendingAssetsTotal > 0 ? ` (${pendingAssetsTotal})` : ''}</a>
             <a class="btn tiny" href="./?modulo=fttx" data-module="fttx">Novo FTTx</a>
             <a class="btn tiny" href="./?modulo=inspecoes&visao=acessos" data-module="inspecoes" data-inspection-view="acessos">Gerenciar acessos e chaves</a>
+            <a class="btn tiny" href="./central-setor/" target="_blank" rel="noopener noreferrer">Central de Links ↗</a>
           </div>
         </div>`;
       } else {
@@ -188,17 +239,21 @@
     const showFleet = module === 'frota' && signedIn;
     const showFttx = module === 'fttx' && signedIn;
     const showOtdr = module === 'otdr' && signedIn;
+    const showViability = module === 'viabilidade' && signedIn;
     const showFibra = module === 'fibra' && signedIn;
     const manager = googleUser?.role === 'GESTAO';
-    app.hidden = showOverview || showAssets || showFleet || showFttx || showOtdr || showFibra;
+    app.hidden = showOverview || showAssets || showFleet || showFttx || showOtdr || showViability || showFibra;
     overview.hidden = !showOverview;
     if (assetsPane) assetsPane.hidden = !showAssets;
     fleetPane.hidden = !showFleet;
     fttxPane.hidden = !showFttx;
     if (otdrPane) otdrPane.hidden = !showOtdr;
+    if (viabilityPane) viabilityPane.hidden = !showViability;
     fibraPane.hidden = !showFibra;
     signOut.hidden = !signedIn;
+    if (orderBtn) orderBtn.hidden = !signedIn;
     navigation.hidden = isGoogleMode() && !signedIn;
+    if (signedIn) applyNavOrder();
     brand.dataset.module = isGoogleMode() ? 'central' : 'inspecoes';
     document.body.dataset.portalModule = app.hidden ? module : 'inspecoes';
     for (const link of navigation.querySelectorAll('[data-module]')) {
@@ -242,6 +297,9 @@
     if (showOtdr && typeof mountOtdrModule === 'function') {
       mountOtdrModule();
     }
+    if (showViability && typeof mountViabilityModule === 'function') {
+      mountViabilityModule();
+    }
     if (showFibra && !fibraFrame) {
       fibraFrame = document.createElement('iframe');
       fibraFrame.className = 'portal-fibra-frame';
@@ -251,7 +309,7 @@
     }
     if (changed) {
       window.scrollTo(0,scrollPositions[module] || 0);
-      document.title = 'InfraTools | '+(signedIn && modules[module] ? modules[module][0] : 'Telecom Ops Suite (Demo)');
+      document.title = 'InfratoolsVoanet | '+(signedIn && modules[module] ? modules[module][0] : 'Gestão de Infraestrutura');
     }
   }
 
@@ -329,6 +387,97 @@
     });
   }
 
+  // Organizador de ordem do menu superior (arrastar e soltar + botões ↑/↓)
+  function openMenuOrderDialog() {
+    if (!orderDialog || typeof orderDialog.showModal !== 'function') return;
+    const manager = googleUser?.role === 'GESTAO';
+    const allowed = manager ? DEFAULT_ORDER : ['inspecoes', 'otdr', 'viabilidade', 'fibra'];
+    const labelsMap = {
+      inspecoes: 'Inspeções POPs', ativos: 'Ativos', frota: 'Frota',
+      fttx: 'FTTx', otdr: 'OTDR + OZmap', viabilidade: 'Viabilidade FTTH',
+      fibra: 'Fibra Import', links: 'Central de Links ↗'
+    };
+    let draftOrder = getSavedNavOrder();
+
+    const renderOrderModal = () => {
+      const visibleKeys = draftOrder.filter(k => allowed.includes(k));
+      orderDialog.innerHTML = `<div class="ad-dialog-head">
+        <div><h3 id="portal-order-title">Organizar ordem do menu</h3>
+          <span class="small muted">Arraste os módulos ou use ↑/↓. A ordem é aplicada na barra superior e na Visão Geral.</span></div>
+        <button type="button" class="btn tiny" data-order-close>Fechar</button>
+      </div>
+      <div class="ad-dialog-body">
+        <ul class="portal-order-list" id="portal-order-list">
+          ${visibleKeys.map((k, idx) => `<li class="portal-order-item" draggable="true" data-order-key="${k}">
+            <span class="portal-order-handle" aria-hidden="true">⋮⋮</span>
+            <strong>${esc(labelsMap[k] || k)}</strong>
+            <span class="btnrow">
+              <button type="button" class="btn tiny" data-order-move="${k}:-1" ${idx === 0 ? 'disabled' : ''} aria-label="Mover para cima">↑</button>
+              <button type="button" class="btn tiny" data-order-move="${k}:1" ${idx === visibleKeys.length - 1 ? 'disabled' : ''} aria-label="Mover para baixo">↓</button>
+            </span>
+          </li>`).join('')}
+        </ul>
+        <div class="btnrow" style="margin-top:14px;justify-content:space-between">
+          <button type="button" class="btn tiny" data-order-reset>Restaurar padrão</button>
+          <button type="button" class="btn tiny primary" data-order-close>Concluir</button>
+        </div>
+      </div>`;
+
+      const commit = () => {
+        saveNavOrder(draftOrder);
+        applyNavOrder();
+        if (!overview.hidden && googleUser) { mountOverview(); updateOverview(); }
+        renderOrderModal();
+      };
+
+      let dragKey = '';
+      for (const li of orderDialog.querySelectorAll('.portal-order-item')) {
+        li.addEventListener('dragstart', () => { dragKey = li.dataset.orderKey; li.classList.add('is-dragging'); });
+        li.addEventListener('dragend', () => { li.classList.remove('is-dragging'); });
+        li.addEventListener('dragover', ev => { ev.preventDefault(); li.classList.add('is-over'); });
+        li.addEventListener('dragleave', () => { li.classList.remove('is-over'); });
+        li.addEventListener('drop', ev => {
+          ev.preventDefault();
+          li.classList.remove('is-over');
+          const targetKey = li.dataset.orderKey;
+          if (!dragKey || dragKey === targetKey) return;
+          const from = draftOrder.indexOf(dragKey);
+          const to = draftOrder.indexOf(targetKey);
+          if (from < 0 || to < 0) return;
+          draftOrder.splice(from, 1);
+          draftOrder.splice(to, 0, dragKey);
+          commit();
+        });
+      }
+      orderDialog.onclick = ev => {
+        if (ev.target === orderDialog || ev.target.closest('[data-order-close]')) { orderDialog.close(); return; }
+        if (ev.target.closest('[data-order-reset]')) { draftOrder = [...DEFAULT_ORDER]; commit(); return; }
+        const mv = ev.target.closest('[data-order-move]');
+        if (mv) {
+          const [key, deltaStr] = mv.dataset.orderMove.split(':');
+          const delta = Number(deltaStr);
+          const vis = draftOrder.filter(k => allowed.includes(k));
+          const pos = vis.indexOf(key);
+          const nextPos = pos + delta;
+          if (pos >= 0 && nextPos >= 0 && nextPos < vis.length) {
+            const swapWith = vis[nextPos];
+            const iA = draftOrder.indexOf(key);
+            const iB = draftOrder.indexOf(swapWith);
+            [draftOrder[iA], draftOrder[iB]] = [draftOrder[iB], draftOrder[iA]];
+            commit();
+          }
+        }
+      };
+    };
+
+    renderOrderModal();
+    orderDialog.showModal();
+  }
+  orderBtn?.addEventListener?.('click', openMenuOrderDialog);
+  document.addEventListener('click', ev => {
+    if (ev.target.closest('[data-open-menu-order]')) openMenuOrderDialog();
+  });
+
   // Guia rápido contextual (Novatos & Gestores) + Atalhos de acessibilidade
   const helpBtn = document.getElementById('portal-help-btn');
   const helpDialog = document.getElementById('portal-help-dialog');
@@ -337,7 +486,7 @@
     const manager = googleUser?.role === 'GESTAO';
     const logged = Boolean(googleUser);
     helpDialog.innerHTML = `<div class="ad-dialog-head">
-      <div><h3 id="portal-help-title">Guia Rápido & Governança · InfraTools (Demo)</h3>
+      <div><h3 id="portal-help-title">Guia Rápido & Governança · InfratoolsVoanet</h3>
         <span class="small muted">${logged ? (manager ? 'Perfil Gestão · Acesso administrativo e auditoria' : 'Perfil Operação · Campo e envios') : 'Orientações de acesso'}</span></div>
       <button type="button" class="btn tiny" data-portal-help-close>Fechar (Esc)</button>
     </div>
@@ -375,9 +524,12 @@
   document.addEventListener?.('keydown', event => {
     const tag = event.target?.tagName;
     const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || event.target?.isContentEditable;
+    const pickSearch = () => ['ad-search-input', 'otdr-oz-search', 'viab-addr', 'google-history-query', 'fttx-search']
+      .map(id => document.getElementById(id))
+      .find(el => el && !el.closest('[hidden]'));
     if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'k') {
-      const searchEl = document.getElementById('ad-search-input') || document.getElementById('google-history-query') || document.getElementById('fttx-search');
-      if (searchEl && !searchEl.closest('[hidden]')) {
+      const searchEl = pickSearch();
+      if (searchEl) {
         event.preventDefault();
         searchEl.focus();
         searchEl.select?.();
@@ -386,8 +538,8 @@
     }
     if (typing) return;
     if (event.key === '/') {
-      const searchEl = document.getElementById('ad-search-input') || document.getElementById('google-history-query') || document.getElementById('fttx-search');
-      if (searchEl && !searchEl.closest('[hidden]')) {
+      const searchEl = pickSearch();
+      if (searchEl) {
         event.preventDefault();
         searchEl.focus();
       }
@@ -398,7 +550,7 @@
       openPortalHelp();
       return;
     }
-    if (event.altKey && /^[1-7]$/.test(event.key) && isGoogleMode() && googleUser) {
+    if (event.altKey && /^[1-9]$/.test(event.key) && isGoogleMode() && googleUser) {
       const visibleLinks = [...(navigation?.querySelectorAll?.('a[data-module]') || [])].filter(a => !a.hidden);
       const chosen = visibleLinks[Number(event.key) - 1];
       if (chosen) {
@@ -420,6 +572,8 @@
         fttxPane.replaceChildren();
         otdrPane?.replaceChildren();
         if (typeof resetOtdrModule === 'function') resetOtdrModule();
+        viabilityPane?.replaceChildren();
+        if (typeof resetViabilityModule === 'function') resetViabilityModule();
         fibraFrame?.remove();
         fibraFrame = null;
         overview.replaceChildren();

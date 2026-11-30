@@ -4,11 +4,11 @@ const CACHE_PREFIX = 'infratools-demo:'+BASE.pathname+':';
 const CACHE = CACHE_PREFIX+BUILD;
 const FILES = [
   'index.html','portal.css?v='+BUILD,'inspection-layout.css?v='+BUILD,'fttx-layout.css?v='+BUILD,
-  'assets-dashboard.css?v='+BUILD,'otdr.css?v='+BUILD,'dark-theme.css?v='+BUILD,'portal.js?v='+BUILD,'brand-logo.svg',
+  'assets-dashboard.css?v='+BUILD,'otdr.css?v='+BUILD,'viability.css?v='+BUILD,'dark-theme.css?v='+BUILD,'portal.js?v='+BUILD,'brand-logo.svg',
   'icon.svg','config.js?v='+BUILD,'demo-backend.js?v='+BUILD,'inspection-photos.js?v='+BUILD,
   'google-sync.js?v='+BUILD,'google-features.js?v='+BUILD,'google-pdf.js?v='+BUILD,
   'google-access.js?v='+BUILD,'fttx-catalog.js?v='+BUILD,'fttx-export.js?v='+BUILD,
-  'fttx.js?v='+BUILD,'assets-dashboard.js?v='+BUILD,'otdr-parser.js?v='+BUILD,'otdr.js?v='+BUILD,'fttx-prices.json','manifest.webmanifest'
+  'fttx.js?v='+BUILD,'assets-dashboard.js?v='+BUILD,'otdr-parser.js?v='+BUILD,'otdr.js?v='+BUILD,'viability.js?v='+BUILD,'fttx-prices.json','manifest.webmanifest'
 ].map(p=>new URL(p,BASE).href);
 const VENDOR_PREFIX = new URL('vendor/',BASE).pathname;
 const STATIC_IMAGES = new Set(['brand-logo.svg','icon.svg'].map(p=>new URL(p,BASE).pathname));

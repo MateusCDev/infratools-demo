@@ -2,8 +2,21 @@
 'use strict';
 
 (() => {
+  const INCIDENTS_KEY = 'infratools_otdr_incidents_v1';
+  const INCIDENT_CAUSES = [
+    'Linha de pipa / cerol',
+    'Veículo / caminhão',
+    'Poda / queda de árvore',
+    'Roedor / animal',
+    'Vandalismo / furto',
+    'Atenuação / fusão degradada',
+    'Chuva / vento forte',
+    'Outro'
+  ];
+
   const state = {
     mounted: false,
+    viewTab: 'locator', // 'locator' | 'history'
     mode: 'ozmap', // 'ozmap' | 'kml'
     proxyOnline: null,
     proxyMessage: '',
@@ -38,12 +51,29 @@
     traceBusy: false,
     traceError: '',
     traceResult: null,
-    copyNotice: ''
+    copyNotice: '',
+    // Histórico de Rompimentos & Mapa de Calor
+    saveFormOpen: false,
+    incidents: [],
+    incFilterQuery: '',
+    incFilterCause: ''
   };
 
   let searchTimer = null;
   let leafletPromise = null;
   let leafletMap = null;
+  let heatMap = null;
+
+  function loadIncidents() {
+    try {
+      const raw = localStorage.getItem(INCIDENTS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      state.incidents = Array.isArray(parsed) ? parsed : [];
+    } catch (_) { state.incidents = []; }
+  }
+  function saveIncidents() {
+    try { localStorage.setItem(INCIDENTS_KEY, JSON.stringify(state.incidents)); } catch (_) {}
+  }
 
   const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtMeters = m => {
@@ -94,7 +124,7 @@
       const res = await fetch(getProxyBase() + '/health', { cache: 'no-store' });
       const data = await res.json();
       state.proxyOnline = Boolean(data?.ok && data?.configured);
-      state.proxyMessage = state.proxyOnline ? 'OZmap Demo conectado (rotas fictícias)' : 'Proxy ativo (aguardando credenciais)';
+      state.proxyMessage = state.proxyOnline ? 'OZmap conectado via Cloudflare' : 'Proxy ativo (aguardando credenciais)';
       if (state.proxyOnline && !state.projectsLoaded && typeof googleAccessKey === 'string' && googleAccessKey) {
         await loadProjects();
         if (!state.searchResults) runOzSearch({ reset: true });
@@ -487,7 +517,7 @@
   function buildWhatsAppSummary(res) {
     const ev = state.parsed?.events?.[state.selectedEventIndex];
     const lines = [
-      `*OCORRÊNCIA OTDR + OZmap · InfraTools*`,
+      `*OCORRÊNCIA OTDR + OZmap · InfratoolsVoanet*`,
       `• Evento: ${ev ? `#${ev.number} (${ev.diagnosis})` : 'Distância informada'}`,
       `• Distância OTDR: ${fmtMeters(res.rawTargetMeters)}${res.launchCableMeters ? ` (bobina ${res.launchCableMeters} m → útil ${fmtMeters(res.effectiveTargetMeters)})` : ''}`,
       `• Cabo: ${res.cable?.name || '—'}${res.cable?.fiberNumber ? ` (${res.cable.fiberNumber} FO)` : ''}`,
@@ -522,7 +552,7 @@
       const safe = String(txt ?? '').replace(/[^\x20-\xFF]/g, ' ');
       page.drawText(safe, { x, y, size, font, color });
     };
-    draw('InfraTools — Relatório de Localização OTDR + OZmap', 44, 795, 14, bold, rgb(0.78, 0.05, 0.14));
+    draw('InfratoolsVoanet — Relatório de Localização OTDR + OZmap', 44, 795, 14, bold, rgb(0.78, 0.05, 0.14));
     draw('Gerado em ' + new Date().toLocaleString('pt-BR'), 44, 778, 9, reg, rgb(0.4, 0.45, 0.52));
     page.drawLine({ start: { x: 44, y: 768 }, end: { x: 551, y: 768 }, thickness: 1, color: rgb(0.86, 0.89, 0.93) });
 
@@ -567,6 +597,77 @@
     setTimeout(() => URL.revokeObjectURL(url), 15000);
   }
 
+  function buildHeatClusters(incidents) {
+    const clusters = [];
+    const hav = window.OTDR_ENGINE?.haversineMeters || ((a, b) => Math.hypot(a.lat - b.lat, a.lng - b.lng) * 111000);
+    for (const inc of incidents) {
+      if (!Number.isFinite(inc.lat) || !Number.isFinite(inc.lng)) continue;
+      const found = clusters.find(c => hav(c, inc) <= 250);
+      if (found) {
+        found.items.push(inc);
+        found.count += 1;
+        found.lat = found.items.reduce((s, x) => s + x.lat, 0) / found.items.length;
+        found.lng = found.items.reduce((s, x) => s + x.lng, 0) / found.items.length;
+      } else {
+        clusters.push({ lat: inc.lat, lng: inc.lng, count: 1, items: [inc] });
+      }
+    }
+    return clusters.sort((a, b) => b.count - a.count);
+  }
+
+  async function mountHeatMap(incidents) {
+    const box = document.getElementById('otdr-heat-map');
+    if (!box) return;
+    if (heatMap) { try { heatMap.remove(); } catch (_) {} heatMap = null; }
+    const valid = incidents.filter(i => Number.isFinite(i.lat) && Number.isFinite(i.lng));
+    if (!valid.length) {
+      box.innerHTML = '<div class="empty">Nenhuma ocorrência com coordenada registrada ainda. Localize um evento na aba Localizador OTDR e clique em "Registrar no histórico".</div>';
+      return;
+    }
+    const clusters = buildHeatClusters(valid);
+    try {
+      const L = await loadLeafletOnce();
+      if (!box.isConnected) return;
+      box.innerHTML = '';
+      heatMap = L.map(box).setView([clusters[0].lat, clusters[0].lng], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(heatMap);
+      const bounds = [];
+      for (const cl of clusters) {
+        bounds.push([cl.lat, cl.lng]);
+        const color = cl.count >= 4 ? '#c90018' : cl.count >= 2 ? '#e07a14' : '#eab308';
+        const radiusM = Math.min(480, 110 + cl.count * 75);
+        L.circle([cl.lat, cl.lng], {
+          radius: radiusM, color, fillColor: color, fillOpacity: Math.min(0.62, 0.24 + cl.count * 0.1), weight: 1.5
+        }).addTo(heatMap);
+        L.circleMarker([cl.lat, cl.lng], {
+          radius: 7 + Math.min(8, cl.count * 2), color: '#fff', weight: 2, fillColor: color, fillOpacity: 0.95
+        }).bindPopup(`<strong>Zona de ${cl.count} ocorrência(s)</strong><br>${cl.items.slice(0, 4).map(it => `${escHtml(it.date)} · ${escHtml(it.cable)} (${escHtml(it.cause)})`).join('<br>')}`).addTo(heatMap);
+      }
+      if (bounds.length > 1) heatMap.fitBounds(bounds, { padding: [30, 30] });
+    } catch (_) {
+      box.innerHTML = '<div class="empty">Mapa de calor indisponível offline. Consulte o ranking de cabos reincidentes abaixo.</div>';
+    }
+  }
+
+  function exportIncidentsCsv(list) {
+    const safe = v => {
+      const s = String(v ?? '').replace(/"/g, '""');
+      const guarded = /^[\s]*[=+\-@]/.test(s) ? "'" + s : s;
+      return '"' + guarded + '"';
+    };
+    const header = ['Data', 'Tipo', 'Causa', 'Cabo', 'Caixa anterior', 'Proxima caixa', 'Distancia (m)', 'OS', 'Equipe', 'Latitude', 'Longitude', 'Observacao'];
+    const rows = [header.map(safe).join(';')];
+    for (const it of list) {
+      rows.push([it.date, it.kind, it.cause, it.cable, it.prevBox, it.nextBox, it.distanceMeters, it.os, it.team, it.lat, it.lng, it.note].map(safe).join(';'));
+    }
+    const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    a.href = url; a.download = `OTDR-Historico-Rompimentos-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 15000);
+  }
+
   function render() {
     const pane = document.getElementById('portal-otdr-pane');
     if (!pane || pane.hidden) return;
@@ -575,17 +676,91 @@
     const effectivePreview = Math.max(0, targetM - state.launchCableMeters) * (1 - state.extraSlackPct / 100);
     const res = state.traceResult;
 
+    const filteredInc = state.incidents.filter(it => {
+      if (state.incFilterCause && it.cause !== state.incFilterCause) return false;
+      const q = state.incFilterQuery.trim().toLowerCase();
+      if (!q) return true;
+      return `${it.cable} ${it.prevBox} ${it.nextBox} ${it.cause} ${it.os} ${it.team} ${it.note}`.toLowerCase().includes(q);
+    });
+    const cableRank = [...filteredInc.reduce((map, it) => {
+      const k = it.cable || 'Sem cabo';
+      map.set(k, (map.get(k) || 0) + 1);
+      return map;
+    }, new Map()).entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+
     pane.innerHTML = `<div class="otdr-shell">
       <header class="otdr-hero">
         <div>
           <div class="eyebrow">Engenharia Óptica · Campo &amp; NOC</div>
-          <h1>OTDR + OZmap · Localizador de Rompimento</h1>
-          <p>Envie o arquivo <strong>.SOR</strong> ou <strong>PDF do OTDR</strong> (VIAVI, Yokogawa AQ1000, portátil 1625 nm) para diagnosticar atenuações e localizar o ponto exato, caixas e postes no OZmap.</p>
+          <h1>OTDR + OZmap · Localizador &amp; Mapa de Calor</h1>
+          <p>Envie o arquivo <strong>.SOR</strong> ou <strong>PDF do OTDR</strong> para localizar rompimentos no OZmap e manter o histórico térmico de pontos reincidentes da rede.</p>
         </div>
-        <div class="otdr-status-pill ${state.proxyOnline ? 'ok' : 'warn'}">
-          ${state.proxyOnline === null ? 'Verificando OZmap…' : escHtml(state.proxyMessage)}
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px">
+          <div class="otdr-status-pill ${state.proxyOnline ? 'ok' : 'warn'}">
+            ${state.proxyOnline === null ? 'Verificando OZmap…' : escHtml(state.proxyMessage)}
+          </div>
+          <div class="otdr-mode-tabs" role="tablist" style="margin:0">
+            <button type="button" role="tab" aria-selected="${state.viewTab === 'locator'}" class="${state.viewTab === 'locator' ? 'active' : ''}" data-otdr-view="locator">Localizador OTDR</button>
+            <button type="button" role="tab" aria-selected="${state.viewTab === 'history'}" class="${state.viewTab === 'history' ? 'active' : ''}" data-otdr-view="history">Histórico &amp; Mapa de Calor (${state.incidents.length})</button>
+          </div>
         </div>
       </header>
+
+      ${state.viewTab === 'history' ? `
+        <section class="card">
+          <div class="card-head">
+            <div><h2>Mapa de Calor &amp; Reincidências de Rompimento</h2><p class="muted small">Clusters térmicos de 250 m para identificar trechos críticos e priorizar reconstrução/CAPEX.</p></div>
+            <div class="btnrow">
+              <button type="button" class="btn tiny" data-otdr-inc-csv ${filteredInc.length ? '' : 'disabled'}>Exportar CSV</button>
+              <button type="button" class="btn tiny" data-otdr-inc-json ${state.incidents.length ? '' : 'disabled'}>Backup JSON</button>
+              <label class="btn tiny" style="cursor:pointer">Importar JSON<input type="file" id="otdr-inc-import" accept=".json" style="display:none"></label>
+            </div>
+          </div>
+          <div class="otdr-kpis">
+            <div class="otdr-kpi"><strong>${filteredInc.length}</strong><span>Ocorrências</span></div>
+            <div class="otdr-kpi crit"><strong>${filteredInc.filter(x => x.kind === 'Rompimento').length}</strong><span>Rompimentos</span></div>
+            <div class="otdr-kpi warn"><strong>${filteredInc.filter(x => x.kind !== 'Rompimento').length}</strong><span>Altas atenuações</span></div>
+            <div class="otdr-kpi info"><strong>${cableRank[0] ? escHtml(cableRank[0][0]) : '—'}</strong><span>Cabo mais reincidente${cableRank[0] ? ` (${cableRank[0][1]}x)` : ''}</span></div>
+          </div>
+          <div id="otdr-heat-map" class="otdr-map-box"></div>
+
+          ${cableRank.length ? `<div style="margin-top:16px">
+            <h3>Ranking de cabos com mais ocorrências</h3>
+            <div style="display:grid;gap:8px;margin-top:8px">
+              ${cableRank.map(([name, count]) => `<div style="display:grid;grid-template-columns:minmax(160px,260px) 1fr auto;gap:10px;align-items:center">
+                <strong class="small">${escHtml(name)}</strong>
+                <div class="progress"><i style="width:${Math.round((count / cableRank[0][1]) * 100)}%"></i></div>
+                <span class="tag red">${count}x</span>
+              </div>`).join('')}
+            </div>
+          </div>` : ''}
+        </section>
+
+        <section class="card" style="margin-top:16px">
+          <div class="grid" style="margin-bottom:12px">
+            <div class="field"><label for="otdr-inc-q">Buscar no histórico</label><input id="otdr-inc-q" type="search" value="${escHtml(state.incFilterQuery)}" placeholder="Cabo, caixa, OS, equipe ou observação"></div>
+            <div class="field"><label for="otdr-inc-cause-f">Filtrar por causa</label><select id="otdr-inc-cause-f"><option value="">Todas as causas</option>${INCIDENT_CAUSES.map(c => `<option value="${escHtml(c)}" ${state.incFilterCause === c ? 'selected' : ''}>${escHtml(c)}</option>`).join('')}</select></div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>Data</th><th>Tipo / Causa</th><th>Cabo &amp; Caixas</th><th>Distância</th><th>OS / Equipe</th><th>Ações</th></tr></thead>
+              <tbody>
+                ${filteredInc.length ? filteredInc.map(it => `<tr>
+                  <td>${escHtml(it.date)}</td>
+                  <td><span class="tag ${it.kind === 'Rompimento' ? 'red' : 'amber'}">${escHtml(it.kind)}</span><br><small class="muted">${escHtml(it.cause)}</small></td>
+                  <td><strong>${escHtml(it.cable)}</strong><br><small class="muted">${escHtml(it.prevBox || '—')} → ${escHtml(it.nextBox || '—')}</small></td>
+                  <td>${fmtShortM(it.distanceMeters)}</td>
+                  <td class="small">${escHtml(it.os || '—')}<br><span class="muted">${escHtml(it.team || '—')}</span></td>
+                  <td><div class="btnrow">
+                    ${Number.isFinite(it.lat) ? `<a class="btn tiny" href="https://www.google.com/maps?q=${it.lat},${it.lng}" target="_blank" rel="noopener noreferrer">Maps</a>` : ''}
+                    <button type="button" class="btn danger tiny" data-otdr-inc-del="${escHtml(it.id)}">Excluir</button>
+                  </div></td>
+                </tr>`).join('') : '<tr><td colspan="6" class="muted">Nenhuma ocorrência registrada ainda.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ` : `
 
       <div class="otdr-grid-2">
         <section class="card">
@@ -777,7 +952,18 @@
             ${res.ozmapUrl ? `<a class="btn tiny" href="${escHtml(res.ozmapUrl)}" target="_blank" rel="noopener noreferrer">🌐 Abrir OZmap</a>` : ''}
             <button type="button" class="btn tiny" data-otdr-copy-wa>📋 Copiar p/ WhatsApp</button>
             <button type="button" class="btn tiny" data-otdr-export-pdf>📄 Exportar PDF</button>
+            <button type="button" class="btn tiny primary" data-otdr-open-save>💾 Registrar no histórico</button>
           </div>
+          ${state.saveFormOpen ? `<form id="otdr-save-incident-form" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)">
+            <div class="grid3">
+              <div class="field"><label for="otdr-inc-kind">Tipo</label><select id="otdr-inc-kind" name="kind"><option value="Rompimento">Rompimento</option><option value="Alta atenuação">Alta atenuação</option></select></div>
+              <div class="field"><label for="otdr-inc-cause">Causa provável</label><select id="otdr-inc-cause" name="cause">${INCIDENT_CAUSES.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('')}</select></div>
+              <div class="field"><label for="otdr-inc-os">OS / SIGA+</label><input id="otdr-inc-os" name="os" placeholder="Ex.: OS-2026-4812"></div>
+              <div class="field"><label for="otdr-inc-team">Equipe / Técnico</label><input id="otdr-inc-team" name="team" value="${escHtml(typeof googleUser === 'object' && googleUser?.email ? googleUser.email : '')}" placeholder="Equipe de fusão"></div>
+              <div class="field" style="grid-column:span 2"><label for="otdr-inc-note">Observações</label><input id="otdr-inc-note" name="note" placeholder="Detalhes do ponto, emenda ou encaminhamento"></div>
+            </div>
+            <div class="btnrow" style="margin-top:10px"><button type="submit" class="btn tiny primary">Salvar ocorrência no Mapa de Calor</button><button type="button" class="btn tiny" data-otdr-close-save>Cancelar</button></div>
+          </form>` : ''}
           ${state.copyNotice ? `<p class="small muted" role="status" style="margin:8px 0 0">${escHtml(state.copyNotice)}</p>` : ''}
         </div>
 
@@ -830,9 +1016,11 @@
           </table>
         </div>
       </section>` : ''}
+      `}
     </div>`;
 
-    if (res?.point) mountInteractiveMap(res);
+    if (state.viewTab === 'history') mountHeatMap(filteredInc);
+    else if (res?.point) mountInteractiveMap(res);
   }
 
   function bindEvents() {
@@ -861,6 +1049,22 @@
         return;
       }
       if (t.id === 'otdr-slack-pct') { state.extraSlackPct = Number(t.value) || 0; render(); return; }
+      if (t.id === 'otdr-inc-cause-f') { state.incFilterCause = t.value; render(); return; }
+      if (t.id === 'otdr-inc-import') {
+        const file = t.files?.[0];
+        if (file) {
+          file.text().then(txt => {
+            const arr = JSON.parse(txt);
+            if (Array.isArray(arr)) {
+              const seen = new Set(state.incidents.map(x => x.id));
+              for (const item of arr) if (item?.id && !seen.has(item.id)) state.incidents.push(item);
+              saveIncidents();
+              render();
+            }
+          }).catch(() => {});
+        }
+        return;
+      }
       if (t.dataset.otdrJunction !== undefined) {
         const hopIdx = Number(t.dataset.otdrJunction);
         state.branchPath = state.branchPath.slice(0, hopIdx);
@@ -873,6 +1077,7 @@
       const t = event.target;
       if (t.id === 'otdr-manual-dist') { state.manualMeters = t.value; return; }
       if (t.id === 'otdr-launch') { state.launchCableMeters = Math.max(0, Number(t.value) || 0); return; }
+      if (t.id === 'otdr-inc-q') { state.incFilterQuery = t.value; render(); return; }
       if (t.id === 'otdr-oz-search') {
         state.searchQuery = t.value;
         if (searchTimer) clearTimeout(searchTimer);
@@ -880,7 +1085,55 @@
       }
     });
 
+    pane.addEventListener('submit', event => {
+      if (event.target.id !== 'otdr-save-incident-form' || !state.traceResult?.point) return;
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const res = state.traceResult;
+      state.incidents.unshift({
+        id: 'INC-' + Date.now().toString(36).toUpperCase(),
+        date: new Date().toLocaleDateString('pt-BR'),
+        createdAt: new Date().toISOString(),
+        kind: String(fd.get('kind') || 'Rompimento'),
+        cause: String(fd.get('cause') || 'Outro'),
+        os: String(fd.get('os') || '').trim(),
+        team: String(fd.get('team') || '').trim(),
+        note: String(fd.get('note') || '').trim(),
+        cable: res.cable?.name || 'Trecho óptico',
+        prevBox: res.prevBox?.name || '',
+        nextBox: res.nextBox?.name || '',
+        distanceMeters: res.effectiveTargetMeters,
+        lat: res.point.lat,
+        lng: res.point.lng
+      });
+      saveIncidents();
+      state.saveFormOpen = false;
+      state.copyNotice = 'Ocorrência salva no Histórico & Mapa de Calor!';
+      render();
+    });
+
     pane.addEventListener('click', event => {
+      const viewBtn = event.target.closest('[data-otdr-view]');
+      if (viewBtn) { state.viewTab = viewBtn.dataset.otdrView; render(); return; }
+      if (event.target.closest('[data-otdr-open-save]')) { state.saveFormOpen = true; render(); return; }
+      if (event.target.closest('[data-otdr-close-save]')) { state.saveFormOpen = false; render(); return; }
+      if (event.target.closest('[data-otdr-inc-csv]')) { exportIncidentsCsv(state.incidents); return; }
+      if (event.target.closest('[data-otdr-inc-json]')) {
+        const blob = new Blob([JSON.stringify(state.incidents, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a'); const u = URL.createObjectURL(blob);
+        a.href = u; a.download = `OTDR-Ocorrencias-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 15000);
+        return;
+      }
+      const delInc = event.target.closest('[data-otdr-inc-del]');
+      if (delInc) {
+        if (confirm('Excluir esta ocorrência do histórico?')) {
+          state.incidents = state.incidents.filter(x => x.id !== delInc.dataset.otdrIncDel);
+          saveIncidents();
+          render();
+        }
+        return;
+      }
       const modeBtn = event.target.closest('[data-otdr-mode]');
       if (modeBtn) { state.mode = modeBtn.dataset.otdrMode; state.traceError = ''; render(); return; }
 
@@ -975,6 +1228,7 @@
     bindEvents();
     if (!state.mounted) {
       state.mounted = true;
+      loadIncidents();
       checkProxyHealth();
     }
     render();
