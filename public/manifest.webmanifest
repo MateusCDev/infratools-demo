@@ -1,0 +1,16 @@
+{
+  "name": "InfraTools | Telecom Ops Suite (Demo)",
+  "short_name": "InfraTools",
+  "description": "Demonstração interativa de plataforma offline-first para inspeções de POPs, gestão de ativos, frota e engenharia FTTx.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d90018",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InfraTools | Telecom Ops Suite (Demo)</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon.svg"><meta name="theme-color" content="#d90018"><meta name="application-version" content="2.2"><meta name="description" content="InfraTools — demonstração interativa de plataforma offline-first para inspeções de POPs, gestão de ativos, frota e engenharia FTTx.">
+<style>
+:root{--red:#e5001c;--red-d:#b90018;--ink:#17212f;--muted:#637083;--line:#e1e6ec;--bg:#f4f6fa;--surface:#fff;--green:#128356;--amber:#ac7016;--blue:#1a6498}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.52 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}a{color:var(--red-d)}
+.shell{max-width:1220px;margin:auto;padding:26px 20px;display:grid;grid-template-columns:255px minmax(0,1fr);gap:24px}.sidebar{align-self:start;position:sticky;top:101px;background:white;border:1px solid var(--line);border-radius:16px;padding:15px;box-shadow:0 5px 25px #182a4507}.section-name{font-size:11px;letter-spacing:.12em;color:#8891a1;font-weight:800;text-transform:uppercase;margin:10px 12px}.nav-btn{display:flex;align-items:center;gap:10px;border:0;border-radius:10px;background:transparent;color:#445267;padding:11px 13px;width:100%;text-align:left;font-weight:600}.nav-btn:hover{background:#f8f2f3}.nav-btn.active{background:#fff0f2;color:var(--red-d)}.n{width:24px;height:24px;display:grid;place-items:center;border-radius:7px;background:#eef1f5;font-size:12px}.nav-btn.active .n{background:#ffdae1}.notice{border:1px solid #f3dfb7;background:#fff9ed;color:#775515;padding:12px;border-radius:12px;font-size:12px;margin-top:16px}
+.main{min-width:0}.toprow{display:flex;justify-content:space-between;align-items:start;gap:16px;margin-bottom:18px}.eyebrow{color:var(--red-d);font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.11em}h1{font-size:clamp(24px,3.2vw,32px);line-height:1.15;margin:8px 0}h2{font-size:18px;margin:0 0 8px}h3{font-size:16px;margin:0 0 8px}.muted{color:var(--muted)}.small{font-size:12px}.card{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:23px;margin-bottom:16px;box-shadow:0 3px 19px #1c2d4505}.card-head{display:flex;align-items:start;justify-content:space-between;gap:16px;margin-bottom:14px}.tag{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;border-radius:50px;padding:5px 9px;background:#eef2f8;color:#566477;display:inline-block}.tag.red{background:#ffe5e9;color:#b5001b}.tag.green{background:#e9f7ef;color:#147444}.tag.amber{background:#fff3df;color:#915500}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;font-weight:700;color:#4b596b}.field input,.field select,.field textarea,.inline-input{border:1px solid #d5dce5;border-radius:9px;background:white;padding:10px 11px;min-height:43px;width:100%;color:var(--ink);outline:none}.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--red);box-shadow:0 0 0 3px #e5001c14}.field textarea{min-height:88px;resize:vertical}.full{grid-column:1/-1}.btn{border:1px solid #dbe0e7;background:#fff;color:var(--ink);font-weight:700;padding:10px 14px;border-radius:10px;white-space:normal;display:inline-flex;align-items:center;justify-content:center;gap:8px}.btn:hover{border-color:#b5c0ce;background:#fafbfe}.btn.primary{background:var(--red);border-color:var(--red);color:white}.btn.primary:hover{background:var(--red-d)}.btn.ghost{border-color:transparent;background:transparent}.btn.danger{color:#b9202d;border-color:#f4d1d6}.btn.tiny{padding:6px 10px;font-size:12px}.btnrow{display:flex;gap:10px;flex-wrap:wrap}.icon-btn{border:0;color:#6b7685;background:#f1f3f6;border-radius:8px;width:32px;height:32px;cursor:pointer}
+.stat{border:1px solid var(--line);border-radius:14px;background:white;padding:17px}.stat strong{font-size:27px;display:block;line-height:1.2}.stat span{font-size:12px;color:var(--muted)}.progress{height:8px;background:#edf0f4;border-radius:10px;overflow:hidden}.progress>i{display:block;height:100%;background:var(--red);border-radius:10px;transition:width .2s}.record{display:flex;align-items:center;gap:12px;border:1px solid var(--line);padding:15px;border-radius:13px;margin-bottom:10px}.record-main{flex:1;min-width:0}.record strong{display:block}.record small{color:var(--muted)}.record .btn{font-size:12px}.checkrow{display:grid;grid-template-columns:minmax(0,1fr) 155px;gap:8px 15px;border-top:1px solid #edf0f4;padding:14px 0}.checkrow:first-of-type{border-top:0}.checktitle{font-size:13px;font-weight:700}.checktitle .code{font-size:11px;color:var(--red-d);font-weight:800}.checkrow textarea{grid-column:1/-1;border:1px solid #e2e7ee;border-radius:8px;min-height:44px;padding:8px 10px;width:100%;resize:vertical;font-size:13px}.checkrow select{width:100%;border:1px solid #dbe1e8;background:#fff;border-radius:9px;padding:8px;font-size:13px}.checkrow select.nc{border-color:#e6a3ab;background:#fff0f2}.table-scroll{overflow-x:auto}.data-table{border-collapse:collapse;width:100%;min-width:690px;font-size:13px}.data-table th{text-align:left;color:#647083;background:#f5f7fa;padding:10px;border-bottom:1px solid var(--line)}.data-table td{padding:9px 10px;border-bottom:1px solid #ecf0f4;vertical-align:top}.data-table td .btn{padding:5px 9px;font-size:11px}.divline{border:0;border-top:1px solid var(--line);margin:23px 0}.photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}.photo-card{border:1px solid var(--line);border-radius:12px;overflow:hidden}.photo-card img{width:100%;height:155px;object-fit:cover;background:#f1f3f5}.photo-body{padding:10px}.photo-body strong{display:block;font-size:12px}.photo-body small{color:var(--muted);display:block}.photo-body input{font-size:12px;width:100%;border:1px solid #e2e7ee;padding:6px;border-radius:6px}.photo-body .btn{font-size:11px;padding:6px 10px;margin-top:8px}.file-uploader{border:2px dashed #ced6df;border-radius:13px;padding:24px;text-align:center;background:#fafbfd}.file-uploader input{max-width:100%}
+.home-hero{background:linear-gradient(115deg,#153a63,#1e5688);border-radius:18px;padding:27px;color:white;margin-bottom:18px;display:flex;justify-content:space-between;gap:18px;align-items:center}.home-hero h1{margin:3px 0 7px}.home-hero p{margin:0;max-width:640px;color:#e8e8ec}.home-hero .btn{background:#fff;color:#b80016;border-color:#fff}.subtle{border-left:3px solid var(--red);padding:9px 12px;background:#fff6f7;border-radius:0 8px 8px 0;font-size:13px}.footer{padding:22px 0 40px;font-size:12px;color:#8390a0;text-align:center}.empty{text-align:center;padding:35px 15px;color:var(--muted)}.empty strong{display:block;font-size:18px;color:var(--ink)}
+@media(max-width:900px){.shell{display:block;padding:16px}.sidebar{position:relative;top:0;display:flex;overflow:auto;gap:5px;padding:8px;margin-bottom:15px}.sidebar .section-name,.sidebar .notice{display:none}.sidebar .nav-btn{min-width:max-content;width:auto;font-size:12px}}
+@media(max-width:600px){body{font-size:14px}.shell{padding:12px}.card{padding:16px}.home-hero{display:block;padding:20px}.home-hero .btn{margin-top:16px}.grid,.grid3{grid-template-columns:1fr}.toprow{display:block}.toprow .btnrow{margin-top:10px}.checkrow{grid-template-columns:1fr}.record{flex-wrap:wrap}.record-main{min-width:70%}.record .btnrow{width:100%}.btnrow>.btn{flex:1}.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.inline-evidence{padding:9px;margin-top:9px;border:1px dashed #cad3e0;border-radius:8px;background:#f9fafc}.inline-evidence input{max-width:100%;font-size:12px}.linked-photo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px}.unit-block,.battery-unit{padding:14px;border:1px solid #e2e6ef;border-radius:9px;margin:12px 0;background:#fff}.battery-unit{background:#f9fafc}.unit-block .grid,.battery-unit .grid{margin:12px 0}.unit-block .field input,.unit-block .field select,.battery-unit .field input{width:100%}.evidence-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.evidence-upload{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid #d0d7e0;border-radius:8px;background:#fff;color:#303945;font-size:12px;font-weight:700;cursor:pointer}.evidence-upload input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.photo-section{margin:16px 0}
+.home-tile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.home-tile{display:flex;min-height:100px;gap:11px;align-items:center;text-align:left;background:#f7f9fc;border:1px solid #dae2eb;border-radius:13px;padding:14px;color:#1f334d;cursor:pointer;transition:background .15s,border-color .15s}.home-tile:hover,.home-tile:focus-visible{background:#edf4fd;border-color:#7094bf}.tile-icon{font-size:25px;color:#1b5687;min-width:30px;text-align:center}.tile-copy{display:flex;flex-direction:column;gap:4px;flex:1}.tile-copy strong{font-size:13px}.tile-copy small{font-size:11px;color:#637083;line-height:1.4}.profile-preview{border-left:4px solid #1b5687}@media(max-width:760px){.home-tile-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:470px){.home-tile-grid{grid-template-columns:1fr}.home-tile{min-height:74px}}
+</style><style>
+.schedule-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0}.schedule-stat{border:1px solid #e0e5ec;border-radius:14px;background:#fff;padding:18px;text-align:left;display:flex;flex-direction:column;gap:7px;cursor:pointer;font:inherit;color:#17212f}.schedule-stat strong{font-size:27px}.schedule-stat span{font-size:12px}.schedule-stat.selected{outline:2px solid #b90018;outline-offset:1px}.schedule-chip{font-size:11px;font-weight:700;border-radius:20px;padding:4px 9px;display:inline-block;white-space:nowrap}.schedule-green.schedule-chip{background:#e7f7ec;color:#146c43}.schedule-yellow.schedule-chip{background:#fff1ca;color:#8d5e00}.schedule-red.schedule-chip{background:#ffdddd;color:#a31928}.schedule-gray.schedule-chip{background:#eaf0f6;color:#506074}.schedule-stat.schedule-green{border-left:4px solid #22945a}.schedule-stat.schedule-yellow{border-left:4px solid #dd9b12}.schedule-stat.schedule-red{border-left:4px solid #d42a39}.schedule-stat.schedule-gray{border-left:4px solid #738295}.schedule-home-stat strong{color:#17212f}.record-main small .schedule-chip{margin:2px 0}.table-scroll{width:100%;overflow-x:auto}.data-table{width:100%;border-collapse:collapse;font-size:13px}.data-table th,.data-table td{border-bottom:1px solid #e3e7ed;text-align:left;padding:11px;vertical-align:middle}.data-table th{color:#506074;background:#f6f7f9}.data-table td{white-space:nowrap}@media(max-width:600px){.schedule-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.schedule-stat{padding:12px}.schedule-stat strong{font-size:23px}}
+</style><style>
+.v22-note{border:1px solid #cbdaf0;border-left:4px solid #2166aa;background:#f4f8ff;padding:13px 16px;border-radius:10px;margin-bottom:15px}
+.v22-occupancy{display:inline-flex;padding:4px 11px;border-radius:30px;background:#e5f4eb;color:#126a3a;font-size:12px;font-weight:700}
+.v22-confirm{border:1px solid #dbe4ee;border-radius:12px;padding:14px;margin:12px 0;background:#fafcff}
+.v22-confirm select{max-width:360px}
+.v22-bat{border:1px solid #dce5ef;border-left:4px solid #4f87be;padding:11px;border-radius:9px;margin:9px 0;background:#fff}
+.v22-small{font-size:12px;color:#52657b}
+.v22-alert{border-color:#efc77b;background:#fff9ec}
+</style><script>(function(){try{var t=localStorage.getItem('voanet_theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script><link rel="stylesheet" href="./portal.css?v=__BUILD_ID__"><link rel="stylesheet" href="./inspection-layout.css?v=__BUILD_ID__"><link rel="stylesheet" href="./fttx-layout.css?v=__BUILD_ID__"><link rel="stylesheet" href="./assets-dashboard.css?v=__BUILD_ID__"><link rel="stylesheet" href="./dark-theme.css?v=__BUILD_ID__"><link rel="icon" type="image/svg+xml" href="./icon.svg?v=__BUILD_ID__"></head>
+<body class="portal-inspections">
+<a class="portal-skip-link" href="#main-content">Pular para o conteúdo principal</a>
+<header class="portal-header">
+  <div class="portal-bar">
+    <a class="portal-brand" href="./" data-module="central"><img src="./brand-logo.svg" alt="InfraTools" width="280" height="58"><span>Demo Portfólio</span></a>
+    <nav class="portal-tabs" aria-label="Módulos da Infraestrutura">
+      <a href="./" data-module="central">Visão geral</a>
+      <a href="./?modulo=inspecoes" data-module="inspecoes">Inspeções POPs</a>
+      <a href="./?modulo=ativos" data-module="ativos" hidden>Ativos</a>
+      <a href="./?modulo=frota" data-module="frota" hidden>Frota</a>
+      <a href="./?modulo=fttx" data-module="fttx" hidden>FTTx</a>
+      <a href="./?modulo=fibra" data-module="fibra" hidden>Fibra Import</a>
+    </nav>
+    <div class="portal-actions"><span id="save" role="status">Dados neste dispositivo</span><button class="btn tiny" type="button" id="goHome">Estações</button><button id="portal-help-btn" class="btn tiny" type="button" aria-label="Abrir guia rápido e governança" title="Guia rápido e atalhos (?)">? Ajuda</button><button id="portal-theme-toggle" class="btn tiny" type="button" aria-label="Alternar tema claro e escuro">☾ Tema</button><button id="portal-signout" class="btn tiny" type="button" hidden>Sair do portal</button></div>
+  </div>
+</header>
+<div id="portal-update-banner" class="portal-update-banner" role="status" hidden>
+  <span>Nova versão do portal disponível.</span>
+  <button type="button" class="btn tiny primary" id="portal-update-apply">Atualizar agora</button>
+</div>
+<dialog id="portal-help-dialog" class="portal-help-dialog" aria-labelledby="portal-help-title"></dialog>
+<div id="main-content" tabindex="-1"></div>
+<div id="app"></div>
+<main id="portal-overview" aria-labelledby="overview-title" hidden></main>
+<section id="portal-fleet-pane" aria-label="Frota" hidden>
+  <div class="portal-module-status" id="portal-fleet-status" role="status" hidden></div>
+</section>
+<section id="portal-assets-pane" aria-label="Dashboard de Ativos" hidden></section>
+<section id="portal-fttx-pane" aria-label="Levantamento FTTx" hidden></section>
+<section id="portal-fibra-pane" aria-label="Fibra Import" hidden></section>
+<script src="./config.js?v=__BUILD_ID__"></script>
+<script src="./demo-backend.js?v=__BUILD_ID__"></script>
+<script src="./inspection-photos.js?v=__BUILD_ID__"></script>
+<script src="./google-sync.js?v=__BUILD_ID__"></script>
+<script src="./google-features.js?v=__BUILD_ID__"></script>
+<script src="./google-pdf.js?v=__BUILD_ID__"></script>
+<script src="./google-access.js?v=__BUILD_ID__"></script>
+<script src="./fttx-catalog.js?v=__BUILD_ID__"></script>
+<script src="./fttx-export.js?v=__BUILD_ID__"></script>
+<script src="./fttx.js?v=__BUILD_ID__"></script>
+<script src="./assets-dashboard.js?v=__BUILD_ID__"></script>
+<script src="./entra-client.js"></script>
+
+<script>
+'use strict';
+let reportLogoPromise=null;async function getReportLogo(){if(!reportLogoPromise)reportLogoPromise=fetch('./brand-logo.svg').then(res=>res.ok?res.blob():Promise.reject()).then(fileToDataUrl).catch(()=>{reportLogoPromise=null;return './brand-logo.svg';});return reportLogoPromise;}
+const STORAGE='voanet_inspection_db_v1';
+const groups=[
+ {key:'energia',title:'Energia elétrica e proteções',icon:'⚡',items:[['EL-01','Identificação dos quadros, circuitos e diagramas'],['EL-02','Conservação externa, tampas e acesso seguro'],['EL-03','Disjuntores, DPS e demais proteções: inspeção técnica'],['EL-04','Aterramento e equipotencialização: evidências / laudo'],['EL-05','Medições elétricas / termografia (quando autorizadas)']]},
+ {key:'retificacao',title:'Retificadores e alimentação CC',icon:'🔌',items:[['CC-01','Fabricante, modelo, tensão nominal e módulos instalados'],['CC-02','Carga atual, capacidade e margem de expansão'],['CC-03','Alarmes, sinalizações e monitoramento remoto'],['CC-04','Redundância / módulos sobressalentes']]},
+ {key:'baterias',title:'Banco de baterias',icon:'🔋',items:[['BT-01','Quantidade, modelo, Ah e datas de instalação'],['BT-02','Estado visual, bornes e conexões (sem manipulação)'],['BT-03','Arranjo elétrico e condição de proteção'],['BT-04','Tensões / ensaios / autonomia por equipe habilitada']]},
+ {key:'clima',title:'Climatização e ambiente',icon:'❄️',items:[['CL-01','Fabricante, modelo, capacidade, idade e quantidade'],['CL-02','Filtragem, conservação, drenagem e condensadora'],['CL-03','Temperatura / umidade reais medidas na sala'],['CL-04','Redundância, alarmes e registros de manutenção']]},
+ {key:'telecom',title:'Telecomunicações e fibras',icon:'🌐',items:[['TC-01','Modelo, patrimônio, número de série e função dos ativos'],['TC-02','Portas utilizadas, identificação e inventário lógico'],['TC-03','Alarmes e operação confirmados por sistema de gestão'],['TC-04','Organização, fixação e raio de curvatura dos cabos'],['TC-05','Rotas, redundância e documentação de enlaces']]},
+ {key:'predial',title:'Infraestrutura física e segurança',icon:'🏢',items:[['IF-01','Paredes, teto, piso e sinais de umidade/infiltração'],['IF-02','Vedação de janelas, portas e passagens de cabos'],['IF-03','Rack, fixação, ventilação e limpeza técnica'],['IF-04','Controle de acesso e medidas contra incêndio'],['IF-05','Identificação e condições gerais da estação']]},
+ {key:'torre',title:'Estrutura de torre',icon:'🗼',items:[
+  ['TR-01','Condição visual externa da estrutura e da pintura/proteção anticorrosiva'],
+  ['TR-02','Base aparente, fundação e indícios visuais de fissuras ou movimentação'],
+  ['TR-03','Estais, fixações e ancoragens: evidências visuais disponíveis'],
+  ['TR-04','Acesso restrito, sinalização e impedimentos de segurança'],
+  ['TR-05','Sistema de aterramento e proteção contra descargas: registros de inspeção/laudo'],
+  ['TR-06','Iluminação de obstáculo, quando exigida, confirmada por responsável'],
+  ['TR-07','Relatório estrutural / manutenção vigente, se aplicável']
+ ]},
+ {key:'cftv',title:'Monitoramento por câmeras (CFTV)',icon:'📹',items:[
+  ['CV-01','Existência e identificação do sistema de câmeras'],
+  ['CV-02','Estado visual dos dispositivos e acessórios acessíveis'],
+  ['CV-03','Câmeras apresentam imagem quando verificado em sistema autorizado'],
+  ['CV-04','Gravação efetivamente confirmada em teste autorizado'],
+  ['CV-05','Consulta de gravação anterior validada, se autorizada'],
+  ['CV-06','Alertas de indisponibilidade e suporte documentados'],
+  ['CV-07','Requisitos de privacidade e acesso restrito verificados']
+ ]},
+ {key:'monitoramento',title:'Monitoramento e histórico',icon:'📡',items:[['MO-01','Sensores ambientais e monitoração remota'],['MO-02','Alarmes ativos, registro de eventos e escalonamento'],['MO-03','Existência de procedimentos de contingência'],['MO-04','Falhas repetidas, manutenções e pendências anteriores']]}
+];
+const nav=[['dados','Identificação','01'],...groups.map((g,i)=>[g.key,g.title,String(i+2).padStart(2,'0')]),...[['interligacoes','Planilha de Interligações DIO e Equipamentos'],['medicoes','Leituras'],['inventario','Inventário'],['fotos','Fotografias'],['pendencias','Plano de ação'],['resumo','Resumo e relatório']].map(([k,t],i)=>[k,t,String(groups.length+2+i).padStart(2,'0')])];
+const labels={C:'Conforme',NC:'Não conforme',NA:'Não se aplica',NV:'Não verificado'};
+const fields=[['nome','Estação / código'],['municipio','Município / endereço'],['ocupacao','Tipo de ocupação'],['parceiroOcupacao','Proprietário / parceiro'],['contatoOcupacao','Contato para acesso'],['horarioAcesso','Horário / condição de acesso'],['restricoesAcesso','Restrições de acesso'],['latitude','Latitude'],['longitude','Longitude'],['data','Data da vistoria'],['inicio','Horário de início'],['fim','Horário de término'],['inspetor','Técnico 01'],['inspetorAux','Técnico 02'],['equipe','Equipe'],['os','OS / SIGA+'],['tipo','Tipo de inspeção'],['acesso','Condições de acesso'],['funcao','Função da estação / serviços'],['impacto','Clientes / serviços impactados'],['enlaces','Enlaces / dependências'],['redundancia','Redundância de energia / rede'],['historico','Histórico de falhas e OS'],['observacoes','Observações gerais'],['classificacao','Criticidade operacional'],['sintese','Síntese técnica'],['investimentos','Investimentos e recomendações']];
+const readings=[['tensaoAC','Tensão CA (V)'],['correnteCA','Corrente CA (A)'],['tensaoCC','Tensão CC (V)'],['cargaCC','Carga CC (A)'],['modulos','Módulos retificadores (ativos/total)'],['qtdBaterias','Quantidade de baterias'],['capBaterias','Capacidade nominal do banco (Ah)'],['autonomia','Autonomia verificada (min)'],['temp','Temperatura ambiente (°C)'],['umid','Umidade relativa (%)'],['arBTU','Capacidade de climatização (BTU/h)'],['ultimaPrev','Última preventiva (data)']];
+let records=loadAll(), activeId=null, view='home', isBusy=false;const photosCache=new Map();let localSaveTimer=null;
+function localTimeNow(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function blank(){return {id:'INSP-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase(),created:new Date().toISOString(),updated:new Date().toISOString(),nome:'',municipio:'',ocupacao:'',parceiroOcupacao:'',contatoOcupacao:'',horarioAcesso:'',restricoesAcesso:'',inventoryReview:{},inventorySource:null,batteryReview:{},data:new Date().toLocaleDateString('en-CA'),inicio:localTimeNow(),fim:'',inspetor:'',inspetorAux:'',latitude:'',longitude:'',schedulePeriod:'',scheduleBaseDate:'',scheduleDueDate:'',scheduleNotes:'',equipamentos:{retificadoras:[],bancos:[],climatizadores:[],dios:[]},equipe:'Infraestrutura O&M',os:'',tipo:'Preventiva',acesso:'',funcao:'',impacto:'',enlaces:'',redundancia:'',historico:'',observacoes:'',classificacao:'Não classificada',sintese:'',investimentos:'',torrePresenca:'Não verificado',torreTipo:'',torreAltura:'',torreLaudo:'',torreObs:'',cftvPresenca:'Não verificado',cftvObrigatorio:'Não definido',cftvQtd:'',cftvEstado:'Não verificado',cftvGravacao:'Não verificado',cftvUltimoTeste:'',cftvObs:'',interligacoes:{status:'NV',circuitos:'NV',situacao:'',tecnico:'',dataUltima:'',dataConferencia:'',atualizadaNaInspecao:'Não informado',registroAnterior:'Não verificado',observacoes:'',referencia:''},checks:{},readings:{},inventory:[],issues:[],photos:[]}}
+// v2.2 — Inventário reaproveitável entre inspeções existentes NESTE navegador.
+// A API corporativa deverá fornecer o cadastro permanente validado, controle de versões e permissões.
+const inv22Groups=[['equipamentos','Equipamentos de rede / demais ativos'],['transceivers','Transceivers ópticos e elétricos'],['retificadoras','Retificadoras'],['dios','DIOs / interligações físicas'],['climatizadores','Climatização']];
+function stationKey22(nome){return String(nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ')}
+function previousInventory22(r){
+ const key=stationKey22(r.nome);if(!key)return null;
+ return records.filter(x=>x.id!==r.id&&stationKey22(x.nome)===key&&x.finalizedAt)
+ .sort((a,b)=>String(b.finalizedAt||'').localeCompare(String(a.finalizedAt||'')))[0]||null;
+}
+function inventoryGroup22(r,code){
+ if(code==='equipamentos')return r.inventory||[];
+ if(code==='transceivers')return r.invTransceivers||[];
+ return r.equipamentos?.[code]||[];
+}
+function review22(r,code){return (r.inventoryReview||{})[code]||'pendente'}
+function inventoryReviewSelect(r,code){
+ const review=review22(r,code);
+ const options=[
+  ['pendente','Não verificado'],['mantido','Não houve alterações (conferido)'],
+  ['alterado','Houve alteração — cadastro atualizado'],['nao_conferido','Não foi possível conferir']
+ ];
+ if(code==='climatizadores'&&(!isGoogleMode()||googleCapabilities.climateOptional)){
+   options.push(['fora_escopo','Climatização fora do escopo desta vistoria']);
+ }
+ return `<select data-inventory-review="${code}" aria-label="${esc(inv22Groups.find(([group])=>group===code)[1])}">${options.map(([value,label])=>
+   `<option value="${value}" ${review===value?'selected':''}>${label}</option>`).join('')}</select>`;
+}
+function inv22ReviewHtml(r){
+ const source=r.inventorySource;
+ const rows=inv22Groups.map(([code,label])=>`<div class="v22-confirm"><div class="field"><label>${esc(label)} · ${inventoryGroup22(r,code).length} cadastrado(s)</label>${inventoryReviewSelect(r,code)}</div></div>`).join('');
+ return `<div class="card"><h2>Conferência simplificada do inventário · v2.2</h2><p class="muted small">A opção “Não houve alterações” confirma somente o cadastro. Não substitui inspeção, medições nem novas evidências exigidas pelo checklist.</p>${source?`<div class="v22-note"><b>Origem dos dados reutilizados:</b> ${esc(source.station||'Estação')} · ${esc(fmt(source.date))}. Esta é uma cópia de registro local, NÃO um inventário central validado.</div>`:''}${rows}<p class="muted small">Para incluir, remover ou editar equipamentos, utilize os formulários abaixo. Alterações no inventário devem ser conferidas e registradas.</p></div>`;
+}
+function batteryReview22(r,b){return (r.batteryReview||{})[b.id]||'pendente'}
+function batteryReview22Html(r){
+ inv13(r);return `<div class="card"><h2>Conferência individual das baterias · v2.2</h2><p class="muted small">Verifique cada unidade. Manter a bateria preserva a data de instalação e o cálculo da vida útil. Na substituição, edite os dados da nova unidade e informe a nova data de instalação no inventário 13.3. As leituras e evidências da inspeção atual continuam necessárias.</p>${r.invBatteryBanks.map((bk,bi)=>`<div class="v22-confirm"><b id="battery-review-bank-${esc(bk.id)}">Banco ${bi+1} — ${esc(bk.identificacao||'Sem identificação')}</b>${(bk.baterias||[]).map((b,i)=>`<div class="v22-bat"><div class="field"><label id="battery-review-unit-${esc(b.id)}">Bateria ${i+1}: ${esc(b.identificacao||b.serie||'Sem identificação')} · instalada em ${esc(fmt(b.instalacao))}</label><select data-battery-review="${esc(b.id)}"><option value="pendente" ${batteryReview22(r,b)==='pendente'?'selected':''}>Não verificada</option><option value="mantida" ${batteryReview22(r,b)==='mantida'?'selected':''}>Mantida — sem substituição</option><option value="substituida" ${batteryReview22(r,b)==='substituida'?'selected':''}>Substituída — atualizar cadastro e data de instalação</option><option value="nao_conferida" ${batteryReview22(r,b)==='nao_conferida'?'selected':''}>Não foi possível conferir</option></select></div>${batteryReview22(r,b)==='substituida'?'<p class="v22-small">Atenção: registre a retirada do ativo anterior e atualize o número de série e a data de instalação do novo. A substituição não é concluída somente com esta seleção.</p>':''}</div>`).join('')||'<p class="muted small">Nenhuma bateria cadastrada neste banco.</p>'}</div>`).join('')||'<div class="v22-note">Nenhum banco de baterias cadastrado. Utilize Inventário → 13.3 para cadastrar.</div>'}</div>`;
+}
+function reuseInventory22(){
+ const r=cur();if(!r){return}const old=previousInventory22(r);
+ if(!old){alert('Não foi encontrada uma inspeção FINALIZADA com o mesmo nome/código da estação neste navegador. É necessário um cadastro anterior ou a futura API corporativa.');return}
+ const occupied=(r.inventory||[]).length+(r.invTransceivers||[]).length+(r.invBatteryBanks||[]).length+Object.values(r.equipamentos||{}).reduce((a,x)=>a+(Array.isArray(x)?x.length:0),0);
+ if(!confirm(`Copiar o cadastro da estação “${old.nome}” (inspeção de ${fmt(old.data)})?\n\nO inventário atual${occupied?' será SUBSTITUÍDO':' está vazio'}. Fotos, medições, checklist e OS da inspeção anterior NÃO serão copiados.\n\nFonte: registro local, não validado pelo servidor.`))return;
+ const clone=v=>JSON.parse(JSON.stringify(v||[]));
+ r.inventory=clone(old.inventory);r.invTransceivers=clone(old.invTransceivers);r.invBatteryBanks=clone(old.invBatteryBanks);
+ const prev=old.equipamentos||{};
+ const climatizadores=clone(prev.climatizadores).map(unit=>({...unit,corrente:'',temperatura:''}));
+ r.equipamentos={retificadoras:clone(prev.retificadoras),bancos:clone(prev.bancos),climatizadores,dios:clone(prev.dios)};
+ for(const key of ['ocupacao','parceiroOcupacao','contatoOcupacao','horarioAcesso','restricoesAcesso'])if(!r[key])r[key]=old[key]||'';
+ r.inventorySource={id:old.id,station:old.nome,date:old.data,copiedAt:new Date().toISOString()};
+ r.inventoryReview={};r.batteryReview={};change();render();alert('Inventário reutilizado. Confira os grupos e cada bateria antes de finalizar. Fotos e checklist continuam específicos desta vistoria.');
+}
+function loadAll(){try{const key=window.VOANET_SYNC_CONFIG?.mode==='google'?googleStorageKey():STORAGE;return key?(JSON.parse(localStorage.getItem(key))||[]):[]}catch(e){return []}}
+function saveAll(){if(localSaveTimer!==null){clearTimeout(localSaveTimer);localSaveTimer=null;}try{const key=window.VOANET_SYNC_CONFIG?.mode==='google'?googleStorageKey():STORAGE;if(!key)return false;localStorage.setItem(key,JSON.stringify(records));const status=document.getElementById('save');if(status)status.textContent='Salvo neste dispositivo';return true}catch(e){alert('Não foi possível salvar neste navegador. Exporte o arquivo JSON e libere espaço no dispositivo.');return false}}
+function cur(){return records.find(r=>r.id===activeId)}
+function change(r=cur()){if(r){r.updated=new Date().toISOString();if(r.finalizedAt&&r.syncState==='sincronizado')r.syncState='pendente';}queueLocalSave()}
+function queueLocalSave(){if(localSaveTimer!==null)clearTimeout(localSaveTimer);localSaveTimer=setTimeout(()=>{localSaveTimer=null;saveAll();},400)}
+function flushLocalSave(){if(localSaveTimer!==null)saveAll()}
+window.addEventListener('beforeunload',flushLocalSave);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushLocalSave()});
+function esc(v){return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))}
+function txt(v){return esc(v).replace(/\n/g,'<br>')}
+function fmt(v){if(!v)return '—';if(/^\d{4}-\d{2}-\d{2}$/.test(String(v))){const [y,m,d]=String(v).split('-');return d+'/'+m+'/'+y}try{return new Date(v).toLocaleDateString('pt-BR')}catch(e){return String(v)}}
+function completed(r){return groups.reduce((n,g)=>n+g.items.filter(([c])=>r.checks[c]&&r.checks[c].status&&r.checks[c].status!=='NV').length,0)+(r.interligacoes?.status&&r.interligacoes.status!=='NV'?1:0)}
+function totalChecks(){return 1+groups.reduce((n,g)=>n+g.items.length,0)}
+function ncCount(r){return Object.values(r.checks).filter(c=>c.status==='NC').length+(r.interligacoes?.status==='NC'?1:0)}
+function htmlField(key,label,type='text',placeholder='',extra='',required=false){const r=cur();const val=r[key]??'';const mark=required?'<span class="req-mark" aria-hidden="true">*</span>':'';const reqAttr=required?' required':'';if(type==='textarea')return `<div class="field ${extra}"><label for="f-${key}">${esc(label)}${mark}</label><textarea data-field="${key}" id="f-${key}" placeholder="${esc(placeholder)}"${reqAttr}>${esc(val)}</textarea></div>`;if(type==='select')return `<div class="field ${extra}"><label for="f-${key}">${esc(label)}${mark}</label><select data-field="${key}" id="f-${key}"${reqAttr}>${placeholder.map(v=>`<option ${val===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`;return `<div class="field ${extra}"><label for="f-${key}">${esc(label)}${mark}</label><input data-field="${key}" type="${type}" id="f-${key}" value="${esc(val)}" placeholder="${esc(placeholder)}"${reqAttr}></div>`}
+function readingField(key,label){return `<div class="field"><label>${esc(label)}</label><input data-reading="${key}" value="${esc(cur().readings[key]||'')}" placeholder="Não medido / não informado" inputmode="decimal"></div>`}
+function button(action,text,cls=''){return `<button class="btn ${cls}" data-action="${action}">${text}</button>`}
+
+// Cronograma local de preventivas: nenhuma inspeção é contabilizada como recebida pelo servidor sem confirmação.
+const ALERT_DAYS=15;
+let dashboardFilter='todos';
+function localToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function dateLocal(iso){const date=String(iso||'').match(/^(\d{4}-\d{2}-\d{2})(?:$|T\d{2}:\d{2}:\d{2})/);if(!date)return null;const [y,m,d]=date[1].split('-').map(Number);const v=new Date(y,m-1,d,12);return v.getFullYear()===y&&v.getMonth()===m-1&&v.getDate()===d?v:null}
+function addLocalDays(iso,days){const d=dateLocal(iso);if(!d)return '';d.setDate(d.getDate()+Number(days));return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function inspectionDate(r){return r.finalizedAt?((r.finalizedAt||'').slice(0,10)):r.data||''}
+function deriveSchedule(r){if(isGoogleMode()){const station=googleStation(r);return station?.days?addLocalDays(r.data,station.days):'';}const n=Number(r.schedulePeriod);if(![30,90,180].includes(n))return '';const base=r.scheduleBaseDate||inspectionDate(r);return addLocalDays(base,n)}
+function daysUntil(date){const due=dateLocal(date),today=dateLocal(localToday());return due?Math.round((due-today)/86400000):null}
+function scheduleState(r){const due=r.scheduleDueDate||deriveSchedule(r);if(!r.finalizedAt||!due)return {key:'sem',label:'Sem programação',className:'schedule-gray',due:'',delta:null};const delta=daysUntil(due);if(delta===null)return {key:'sem',label:'Sem programação',className:'schedule-gray',due:'',delta:null};if(delta<0)return {key:'vencida',label:'Vencida há '+Math.abs(delta)+' dia(s)',className:'schedule-red',due,delta};if(delta===0)return {key:'alerta',label:'Vence hoje',className:'schedule-yellow',due,delta};if(delta<=ALERT_DAYS)return {key:'alerta',label:'Vence em '+delta+' dia(s)',className:'schedule-yellow',due,delta};return {key:'em-dia',label:'Em dia',className:'schedule-green',due,delta}}
+function nameKey(r){return String(r.nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ')||r.id}
+function stationSummaries(source=records){const map=new Map();for(const r of source){const k=nameKey(r);if(!map.has(k))map.set(k,[]);map.get(k).push(r)}return [...map.values()].map(rs=>{const dated=rs.filter(x=>x.finalizedAt);const final=dated.sort((a,b)=>String(b.finalizedAt).localeCompare(String(a.finalizedAt)))[0];const fallback=rs.slice().sort((a,b)=>String(b.updated).localeCompare(String(a.updated)))[0];const item=final||fallback;return {r:item,state:scheduleState(item),history:rs.length}}).sort((a,b)=>{const order={vencida:0,alerta:1,sem:2,'em-dia':3};return order[a.state.key]-order[b.state.key]||String(a.state.due).localeCompare(String(b.state.due))||String(a.r.nome).localeCompare(String(b.r.nome))})}
+function scheduleChip(st){return `<span class="schedule-chip ${st.className}">${esc(st.label)}</span>`}
+function scheduleForm(r){if(isGoogleMode())return googleScheduleForm(r);const period=String(r.schedulePeriod||'');const due=deriveSchedule(r);return `<div class="card"><h2>Próxima inspeção preventiva</h2><p class="muted small">Selecione 30, 90 ou 180 dias. A contagem definitiva começa na data de finalização desta inspeção. O prazo sugerido deve seguir a criticidade da estação e as orientações da coordenação.</p><div class="grid"><div class="field"><label>Periodicidade da próxima inspeção</label><select data-schedule-period><option value="" ${!period?'selected':''}>Selecionar prazo</option>${[30,90,180].map(n=>`<option value="${n}" ${period===String(n)?'selected':''}>${n} dias</option>`).join('')}</select></div><div class="field"><label>Data prevista (cálculo automático)</label><input type="text" readonly value="${esc(due?fmt(due):'Selecione uma periodicidade')}" aria-label="Próxima inspeção prevista"></div><div class="field full"><label>Observação sobre o cronograma</label><textarea data-schedule-notes placeholder="Justificativa do prazo ou orientação da coordenação">${esc(r.scheduleNotes||'')}</textarea></div></div><p><b>Prazo da estação:</b> ${scheduleChip(scheduleState(r))}</p><p class="muted small">Após finalizar, a data e a periodicidade seguem no relatório e no JSON. Os alertas desta versão são visuais, exibidos ao abrir o aplicativo; notificações automáticas em segundo plano dependem do servidor e de um serviço de agendamento.</p></div>`}
+
+// ===== v1.9: Inventário de ativos ópticos e bancos de baterias =====
+function inv13(r){if(!Array.isArray(r.invTransceivers))r.invTransceivers=[];if(!Array.isArray(r.invBatteryBanks))r.invBatteryBanks=[];for(const b of r.invBatteryBanks){if(!Array.isArray(b.baterias))b.baterias=[]}return r}
+function inv13Id(prefix){return prefix+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)}
+function measuredBankKey(label){
+ const key=stationKey22(label).replace(/^banco de baterias\b/,'banco');
+ return key.replace(/^banco\s+0*(\d+)$/,'banco $1');
+}
+function measuredBankInventoryMatches(r,source){
+ const banks=r.invBatteryBanks||[],label=measuredBankKey(source.identificacao);
+ const linked=banks.filter(bank=>bank.medicaoId===source.id);
+ return linked.length?linked:banks.filter(bank=>label&&measuredBankKey(bank.identificacao)===label);
+}
+function openMeasuredBatteryBank(sourceId){
+ const r=cur(),source=r?.equipamentos?.bancos?.find(bank=>bank.id===sourceId);
+ if(!source)return;
+ const matches=measuredBankInventoryMatches(r,source);
+ let bank=matches.length===1?matches[0]:null;
+ if(!matches.length){
+  const label=String(source.identificacao??'').trim();
+  const units=(source.baterias||[]).filter(unit=>[unit.identificacao,unit.modelo,unit.serie].some(value=>String(value??'').trim()));
+  const declaredCount=String(source.quantidade??'').trim();
+  const expected=declaredCount?Number(declaredCount):units.length;
+  const notice=document.getElementById('battery-handoff-'+sourceId);
+  const error=!label?'Informe a identificação do banco.'
+   :!units.length?'Preencha os dados de pelo menos uma bateria.'
+   :!Number.isSafeInteger(expected)||expected<1?'Informe um número inteiro de baterias maior que zero.'
+   :units.length!==expected?`O banco informa ${expected} baterias e tem ${units.length} preenchidas. Confira a quantidade e as unidades.`:'';
+  if(error){
+   if(notice)notice.textContent=error;
+   return;
+  }
+  const capacity=String(source.capacidade??'').trim().replace(',','.');
+  bank={id:inv13Id('BK'),medicaoId:source.id,identificacao:label,capacidade:/^\d+(?:\.\d+)?$/.test(capacity)?capacity:'',
+   baterias:units.map(({identificacao,modelo,serie})=>({id:inv13Id('BT'),identificacao,modelo,serie,estado:'Não verificado'}))};
+  inv13(r).invBatteryBanks.push(bank);
+  change(r);
+ }
+ navigate('inventario');
+ const heading=document.getElementById(bank?'inventory-bank-'+bank.id:'inventory-battery-banks');
+ heading?.focus({preventScroll:true});
+ heading?.scrollIntoView({block:'start'});
+}
+function measuredBatteryHandoff(r,bank){
+ const existing=measuredBankInventoryMatches(r,bank).length;
+ return `<div class="v22-note battery-handoff"><p class="small">${existing?'Já existe um cadastro com esta identificação. Abra o inventário para conferir os dados.':'Preencha os dados de todas as baterias para aproveitar a identificação, a capacidade, o modelo e a série no inventário. As tensões medidas e as fotos ficam na vistoria.'}</p>${button('openMeasuredBatteryBank:'+esc(bank.id),existing?'Abrir inventário de baterias':'Aproveitar dados no inventário','tiny')}
+ <p class="small" id="battery-handoff-${esc(bank.id)}" role="status"></p></div>`;
+}
+function lifeData(b){
+ const install=b.instalacao, years=Number(b.vidaAnos);
+ if(!install||!Number.isFinite(years)||years<=0)return {key:'sem',label:'Sem programação',days:null,due:''};
+ const parts=install.split('-').map(Number);
+ if(parts.length!==3||!parts.every(Number.isFinite))return {key:'sem',label:'Data inválida',days:null,due:''};
+ const [y,m,d]=parts, t=new Date(y,m-1,d,12,0,0);if(t.getFullYear()!==y||t.getMonth()!==m-1||t.getDate()!==d)return {key:'sem',label:'Data inválida',days:null,due:''};
+ const due=new Date(y+Math.floor(years),m-1,d,12,0,0);
+ if(due.getMonth()!==m-1)due.setDate(0); // 29/02: último dia de fevereiro no ano não bissexto
+ const now=new Date(), today=new Date(now.getFullYear(),now.getMonth(),now.getDate(),12);
+ const diff=Math.round((due-today)/86400000);
+ const iso=due.getFullYear()+'-'+String(due.getMonth()+1).padStart(2,'0')+'-'+String(due.getDate()).padStart(2,'0');
+ const warn=Math.max(1,Number(b.alertaDias)||90);
+ if(diff<0)return {key:'vencida',label:'Prazo ultrapassado ('+(-diff)+' dias)',days:diff,due:iso};
+ if(diff<=warn)return {key:'alerta',label:diff===0?'Limite previsto para hoje':'Próxima do limite ('+diff+' dias)',days:diff,due:iso};
+ return {key:'em-dia',label:'Dentro do prazo ('+diff+' dias)',days:diff,due:iso};
+}
+function batteryLifeDescription(battery){
+ const life=lifeData(battery);
+ return `<b>Fim da vida útil prevista:</b> ${life.due?fmt(life.due):'Não calculado'} · <b>${esc(life.label)}</b>. Estimativa de planejamento, não substitui ensaio de capacidade.`;
+}
+function updateBatteryInventoryField(record,item,group,field){
+ const setText=(id,value)=>{
+  const label=document.getElementById(id+'-'+item.id);
+  if(label)label.textContent=value;
+ };
+ const bank=group==='bank'?item:record.invBatteryBanks.find(entry=>entry.baterias.includes(item));
+ if(group==='bank'&&field==='identificacao'){
+  const title='Banco '+(record.invBatteryBanks.indexOf(bank)+1)+' — '+(bank.identificacao||'Sem identificação');
+  setText('inventory-bank',title);
+  setText('battery-review-bank',title);
+ }
+ if(group==='bat'){
+  const title='Bateria '+(bank.baterias.indexOf(item)+1);
+  setText('inventory-battery',title+' — '+(item.identificacao||'Sem identificação'));
+  setText('battery-review-unit',title+': '+(item.identificacao||item.serie||'Sem identificação')+' · instalada em '+fmt(item.instalacao));
+  const lifespan=document.getElementById('battery-life-'+item.id);
+  if(lifespan)lifespan.innerHTML=batteryLifeDescription(item);
+ }
+}
+function inv13Input(group,id,field,val,label,type='text'){
+ return `<div class="field"><label>${esc(label)}</label><input type="${type}" data-inv13-group="${group}" data-inv13-id="${esc(id)}" data-inv13-field="${field}" value="${esc(val??'')}"></div>`;
+}
+function inv13Select(group,id,field,val,label,opts){return `<div class="field"><label>${esc(label)}</label><select data-inv13-group="${group}" data-inv13-id="${esc(id)}" data-inv13-field="${field}">${opts.map(o=>`<option value="${esc(o)}" ${o===val?'selected':''}>${field==='equipamentoId'?(o?(cur()?.inventory||[]).find(x=>x.id===o)?.modelo|| (cur()?.inventory||[]).find(x=>x.id===o)?.tipo||o:'— Selecione equipamento —'):esc(o)}</option>`).join('')}</select></div>`}
+function inv13View(r){inv13(r);loadStationTransceivers(r);
+ const options=r.inventory||[];
+ const txCards=r.invTransceivers.map((t,i)=>`<div class="card unit-block"><div class="card-head"><h3>Transceiver ${i+1} · ${esc(t.tipo||'Não identificado')}</h3>${button('inv13-del-tx:'+t.id,'Remover','danger tiny')}</div>${renderTransceiverReference(r,t)}<div class="grid">
+ ${inv13Select('tx',t.id,'equipamentoId',t.equipamentoId,'Equipamento vinculado',['',...options.map(x=>x.id)])}
+ ${inv13Input('tx',t.id,'porta',t.porta,'Porta / interface (ex.: xe-0/0/0)')}
+ ${inv13Select('tx',t.id,'tipo',t.tipo,'Tipo',['SFP','SFP+','QSFP+','QSFP28','GPON','Elétrico (RJ45)','Outro'])}
+ ${inv13Input('tx',t.id,'velocidade',t.velocidade,'Velocidade nominal (Gbps)','number')}
+ ${inv13Input('tx',t.id,'fabricante',t.fabricante,'Fabricante')}
+ ${inv13Input('tx',t.id,'modelo',t.modelo,'Modelo / part number')}
+ ${inv13Input('tx',t.id,'serie',t.serie,'Número de série')}
+ ${inv13Input('tx',t.id,'patrimonio',t.patrimonio,'Patrimônio')}
+ ${inv13Input('tx',t.id,'alcance',t.alcance,'Alcance nominal (km)')}
+ ${inv13Input('tx',t.id,'onda',t.onda,'Comprimento de onda / tecnologia')}
+ ${inv13Select('tx',t.id,'estado',t.estado,'Situação',['Instalado','Reserva / estoque','Defeito','Retirado','Não verificado'])}
+ ${inv13Input('tx',t.id,'observacao',t.observacao,'Observações')}
+ </div><p class="muted small">Equipamento selecionado: ${esc(options.find(x=>x.id===t.equipamentoId)?.modelo||options.find(x=>x.id===t.equipamentoId)?.tipo||'Não vinculado — selecione no campo acima')}</p>${photoAttachments(r,'inv13:tx:'+t.id)}</div>`).join('');
+ const bankCards=r.invBatteryBanks.map((bank,i)=>`<div class="card unit-block"><div class="card-head"><h3 id="inventory-bank-${esc(bank.id)}" class="inventory-battery-anchor" tabindex="-1">Banco ${i+1} — ${esc(bank.identificacao||'Sem identificação')}</h3><div class="btnrow">${button('inv13-add-bat:'+bank.id,'+ Bateria','primary tiny')}${button('inv13-del-bank:'+bank.id,'Remover banco','danger tiny')}</div></div><div class="grid">
+ ${inv13Input('bank',bank.id,'identificacao',bank.identificacao,'Identificação do banco')}
+ ${inv13Input('bank',bank.id,'local',bank.local,'Localização / rack')}
+ ${inv13Input('bank',bank.id,'tensao',bank.tensao,'Tensão nominal do banco (V)')}
+ ${inv13Input('bank',bank.id,'topologia',bank.topologia,'Configuração (série / paralelo)')}<div class="field full"><label><input type="checkbox" data-bank-complete="${esc(bank.id)}" ${bank.cadastroCompleto?'checked':''}> Conferi todas as baterias deste banco; o cadastro está completo.</label></div>${inv13Input('bank',bank.id,'capacidade',bank.capacidade,'Capacidade nominal do banco (Ah)','number')}${inv13Input('bank',bank.id,'autonomiaHoras',bank.autonomiaHoras,'Autonomia verificada do banco (horas)','number')}
+ </div>${photoAttachments(r,'inv13:bank:'+bank.id)}
+ ${(bank.baterias||[]).map((b,j)=>`<div class="card battery-unit"><div class="card-head"><h3 id="inventory-battery-${esc(b.id)}">Bateria ${j+1} — ${esc(b.identificacao||'Sem identificação')}</h3>${button('inv13-del-bat:'+bank.id+':'+b.id,'Remover','danger tiny')}</div><div class="grid">
+ ${inv13Input('bat',b.id,'identificacao',b.identificacao,'Identificação da bateria')}
+ ${inv13Input('bat',b.id,'fabricante',b.fabricante,'Fabricante')}
+ ${inv13Input('bat',b.id,'modelo',b.modelo,'Modelo')}
+ ${inv13Select('bat',b.id,'tecnologia',b.tecnologia,'Tecnologia',['','Chumbo-ácido','AGM','GEL','LiFePO4','Outra'])}
+ ${inv13Input('bat',b.id,'tensao',b.tensao,'Tensão nominal (V)','number')}
+ ${inv13Input('bat',b.id,'capacidade',b.capacidade,'Capacidade nominal (Ah)','number')}
+ ${inv13Input('bat',b.id,'serie',b.serie,'Número de série')}
+ ${inv13Input('bat',b.id,'patrimonio',b.patrimonio,'Patrimônio')}
+ ${inv13Input('bat',b.id,'fabricacao',b.fabricacao,'Data de fabricação','date')}
+ ${inv13Input('bat',b.id,'instalacao',b.instalacao,'Data de instalação (início da vida útil)','date')}
+ ${inv13Input('bat',b.id,'vidaAnos',b.vidaAnos,'Vida útil estimada (anos)','number')}
+ ${inv13Select('bat',b.id,'alertaDias',String(b.alertaDias||90),'Alertar com antecedência (dias)',['90','180','365'])}
+ ${inv13Select('bat',b.id,'estado',b.estado,'Condição',['Operacional','Em observação','Substituição recomendada','Retirada','Não verificado'])}
+ ${inv13Input('bat',b.id,'observacao',b.observacao,'Observações / condição atual')}
+ </div><p class="muted small" id="battery-life-${esc(b.id)}">${batteryLifeDescription(b)}</p>${photoAttachments(r,'inv13:bat:'+b.id)}</div>`).join('')||'<p class="muted small">Nenhuma bateria neste banco. Use + Bateria.</p>'}</div>`).join('');
+ // Improve select labels after generating controls: values remain stable UUIDs.
+ let txHtml=txCards;
+ return `<div class="card"><div class="card-head"><div><h2>13.2 — Transceivers ópticos e elétricos</h2><p class="muted small">Vincule cada módulo a um equipamento cadastrado em 13.1 e informe a porta. Para reserva, deixe o equipamento sem vínculo.</p></div>${button('inv13-add-tx','+ Transceiver','primary tiny')}</div>${txHtml||'<p class="muted">Nenhum transceiver cadastrado.</p>'}</div><div class="card"><div class="card-head"><div><h2 id="inventory-battery-banks" class="inventory-battery-anchor" tabindex="-1">13.3 — Inventário de bancos e baterias</h2><p class="muted small">Informe fabricante e modelo em campos separados. Confira cada unidade em “Conferência individual das baterias” e marque o banco como completo após verificar todas as unidades. A data de instalação permite acompanhar a vida útil.</p></div>${button('inv13-add-bank','+ Banco de baterias','primary tiny')}</div>${bankCards||'<p class="muted">Nenhum banco cadastrado.</p>'}</div>`;
+}
+function inv13Batteries(r){inv13(r);return r.invBatteryBanks.flatMap(bank=>bank.baterias.map(b=>({...b,_bank:bank.identificacao||bank.id}))).filter(b=>b.estado!=='Retirada')}
+function inv13Dashboard(){const last=stationSummaries(records.filter(r=>r.finalizedAt)).map(x=>x.r), all=last.flatMap(r=>inv13Batteries(r).map(b=>({...b,_station:r.nome||'Não identificada'})));
+ const counts={vencida:0,alerta:0,'em-dia':0,sem:0};for(const b of all)counts[lifeData(b).key]++;
+ return `<div class="card"><h2>Gestão de baterias — Vida útil por instalação</h2><p class="muted small">Indicadores das últimas inspeções finalizadas que estão neste dispositivo. Baterias retiradas ficam fora da contagem.</p><div class="schedule-grid">
+ ${[['em-dia','Em dia','schedule-green'],['alerta','Próximas do limite','schedule-yellow'],['vencida','Prazo ultrapassado','schedule-red'],['sem','Sem dados completos','schedule-gray']].map(([k,t,cl])=>`<div class="schedule-stat ${cl}"><strong>${counts[k]}</strong><span>${t}</span></div>`).join('')}
+ </div><div class="table-scroll"><table class="data-table"><thead><tr><th>Estação / banco</th><th>Bateria</th><th>Instalação</th><th>Vida útil</th><th>Limite previsto</th><th>Situação</th></tr></thead><tbody>${all.map(b=>{const v=lifeData(b);return `<tr><td>${esc(b._station)}<br><small>${esc(b._bank)}</small></td><td>${esc(b.identificacao||b.serie||b.modelo||'Bateria sem identificação')}</td><td>${esc(fmt(b.instalacao))}</td><td>${esc(b.vidaAnos||'—')} anos</td><td>${esc(fmt(v.due))}</td><td><span class="${v.key==='vencida'?'schedule-red':v.key==='alerta'?'schedule-yellow':v.key==='em-dia'?'schedule-green':'schedule-gray'}">${esc(v.label)}</span></td></tr>`}).join('')||'<tr><td colspan="6">Nenhuma bateria cadastrada nas últimas inspeções finalizadas.</td></tr>'}</tbody></table></div></div>`;
+}
+function inv13Report(r){inv13(r);const map=new Map(r.inventory.map(a=>[a.id,a]));return `<section><h2>13.2 — Transceivers ópticos e elétricos</h2><table><thead><tr><th>Equipamento / porta</th><th>Tipo / velocidade</th><th>Fabricante / modelo</th><th>Série / patrimônio</th><th>Estado</th></tr></thead><tbody>${r.invTransceivers.map(t=>{const a=map.get(t.equipamentoId);return `<tr><td>${esc((a?.modelo||a?.tipo||'Não vinculado')+' / '+(t.porta||'—'))}</td><td>${esc(t.tipo||'—')} ${esc(t.velocidade||'—')} Gbps<br>${esc(t.alcance||'—')} km / ${esc(t.onda||'—')}</td><td>${esc(t.fabricante||'—')} / ${esc(t.modelo||'—')}</td><td>${esc(t.serie||'—')} / ${esc(t.patrimonio||'—')}</td><td>${esc(t.estado||'—')}</td></tr>`}).join('')||'<tr><td colspan="5">Não cadastrado</td></tr>'}</tbody></table></section><section><h2>13.3 — Bancos e baterias</h2>${r.invBatteryBanks.map(bank=>`<h3>${esc(bank.identificacao||'Banco de baterias')} — ${esc(bank.local||'')}</h3><p>Tensão: ${esc(bank.tensao||'—')} V · Configuração: ${esc(bank.topologia||'—')}</p><table><thead><tr><th>Identificação / fabricante</th><th>Dados técnicos</th><th>Fabricação</th><th>Instalação</th><th>Vida útil / limite</th><th>Condição</th></tr></thead><tbody>${bank.baterias.map(b=>{const v=lifeData(b);return `<tr><td>${esc(b.identificacao||'—')}<br>${esc(b.fabricante||'—')} ${esc(b.modelo||'')}</td><td>${esc(b.tensao||'—')} V / ${esc(b.capacidade||'—')} Ah<br>Série: ${esc(b.serie||'—')}</td><td>${esc(fmt(b.fabricacao))}</td><td>${esc(fmt(b.instalacao))}</td><td>${esc(b.vidaAnos||'—')} anos<br>${esc(fmt(v.due))}<br>${esc(v.label)}</td><td>${esc(b.estado||'—')}</td></tr>`}).join('')||'<tr><td colspan="6">Nenhuma bateria neste banco.</td></tr>'}</tbody></table>`).join('')||'<p>Nenhum banco cadastrado.</p>'}</section>`}
+
+function renderCentralAssets(){
+  if(!isGoogleMode()||googleUser?.role!=='GESTAO')return '';
+  const rows=googleCentralItems.map(record=>`<tr><td>${esc(record.station)}</td><td>${esc(fmt(record.date))}</td>
+    <td>${esc(record.assets?googleAssetText(record.assets):'Resultados de consolidação indisponíveis')}</td>
+    <td>${googleCapabilities.assetInventory?button('googleInventory:'+record.id,'Ver equipamentos','tiny'):''}
+    ${googleCapabilities.assetReconciliation?button('googleCatalog:'+record.id,'Ver cadastro central','tiny'):''}
+    ${record.assets?.pending?button('googleIssues:'+record.id,'Ver pendências','tiny')+button('googleAssets:'+record.id,'Reprocessar ativos','tiny'):''}</td></tr>`).join('');
+  return `<section class="card"><div class="card-head"><div><h2>Ativos nas inspeções recebidas</h2>
+    <p class="small muted">${esc(googleCentralStatus())}</p></div>${button('googleRefresh','Atualizar','tiny')}</div>
+    ${googleCapabilities.assetInventory?'':'<p class="small muted">A lista de equipamentos por vistoria requer a versão atual do Apps Script.</p>'}
+    <div class="table-scroll"><table class="data-table"><thead><tr><th>Estação</th><th>Vistoria</th><th>Cadastro central</th><th>Consulta</th></tr></thead>
+      <tbody>${rows||'<tr><td colspan="4">Nenhum resultado disponível nesta consulta.</td></tr>'}</tbody></table></div>
+    ${googleMoreButton()}</section>`;
+}
+
+function renderAssetsOverview(){
+  const books=[
+    ['inventory','Inventário de ativos','Equipamentos e transceivers'],
+    ['batteries','Controle de baterias','Bancos, instalações e testes'],
+    ['climate','Climatização','Aparelhos e medições'],
+    ['rectifiers','Retificadores','Módulos, capacidade e carga']
+  ];
+  const catalog=isGoogleMode()&&googleUser?.role==='GESTAO'&&cfg.google?.assetWorkbook&&cfg.google?.assetTabs
+    ? `<section class="card"><h2>Cadastros na planilha central</h2>
+        <div class="home-tile-grid asset-links">${books.map(([key,title,detail])=>`<a class="home-tile" href="${esc(cfg.google.assetWorkbook+'#gid='+cfg.google.assetTabs[key])}" target="_blank" rel="noopener noreferrer"><span class="tile-copy"><strong>${title}</strong><small>${detail} · Google Sheets</small></span></a>`).join('')}</div>
+      </section>` : '';
+  const local=stationSummaries().map(({r})=>r).filter(r=>r.nome);
+  const localRows=local.map(r=>`<tr><td>${esc(r.nome)}</td><td>${esc(fmt(r.data))}</td>
+    <td>${r.inventory?.length||0}</td><td>${r.invTransceivers?.length||0}</td><td>${inv13Batteries(r).length}</td>
+    <td>${button('openInventory:'+r.id,'Abrir inventário','tiny')}</td></tr>`).join('');
+  const localInventory=`
+    <section class="card"><h2>Inventário das inspeções neste dispositivo</h2>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Estação</th><th>Vistoria</th><th>Ativos</th><th>Transceivers</th><th>Baterias</th><th>Ação</th></tr></thead>
+      <tbody>${localRows||'<tr><td colspan="6">Nenhuma inspeção com estação cadastrada neste dispositivo.</td></tr>'}</tbody></table></div>
+    </section>
+    ${inv13Dashboard()}`;
+  return `<div class="shell" style="display:block;max-width:1160px">
+    <div class="home-hero"><div><h1>Gestão de Ativos</h1><p>Consulte o inventário por estação e acompanhe as baterias cadastradas.</p></div>${button('home','Voltar','primary')}</div>
+    ${catalog}
+    ${renderCentralAssets()}
+    ${renderCentralBatteries()}
+    ${isGoogleMode()&&googleUser?.role==='GESTAO'&&googleCapabilities.assetReconciliation
+      ? `<details class="card"><summary>Consultar dados deste dispositivo</summary>${localInventory}</details>`
+      : localInventory}
+  </div>`;
+}
+
+function renderDashboard(){const arr=stationSummaries(),counts={};for(const x of arr)counts[x.state.key]=(counts[x.state.key]||0)+1;const filtered=dashboardFilter==='todos'?arr:arr.filter(x=>x.state.key===dashboardFilter);const pending=records.filter(r=>r.finalizedAt&&r.syncState!=='sincronizado').length;
+const metrics=[['todos','Estações cadastradas',arr.length,'schedule-gray'],['em-dia','Em dia',counts['em-dia']||0,'schedule-green'],['alerta','Vencendo em até 15 dias',counts.alerta||0,'schedule-yellow'],['vencida','Vencidas',counts.vencida||0,'schedule-red'],['sem','Sem programação',counts.sem||0,'schedule-gray']];
+const remote=dashboardData.length?`<div class="card"><h2>Últimas inspeções consultadas no servidor (${dashboardData.length})</h2><p class="muted small">Registros carregados do servidor autorizado. Os contadores de vencimento acima consideram somente os registros deste dispositivo; a visão corporativa consolidada depende da API e de consulta a todas as estações.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Estação</th><th>Técnico</th><th>Finalização</th><th>Próxima inspeção</th></tr></thead><tbody>${dashboardData.map(x=>`<tr><td>${esc(x.station_name)}</td><td>${esc(x.technician)}</td><td>${esc(x.finished_at?fmt(x.finished_at.slice(0,10)):'—')}</td><td>${esc(x.payload?.scheduleDueDate?fmt(x.payload.scheduleDueDate):'Não informada')}</td></tr>`).join('')}</tbody></table></div></div>`:'';
+return `<div class="shell" style="display:block;max-width:1160px"><div class="home-hero"><div><div class="eyebrow" style="color:#ff6376">INFRATOOLS • TELECOM OPS</div><h1>Dashboard Gerencial · Inspeções</h1><p>Controle de inspeções programadas, prazos e pendências por estação.</p></div>${button('home','← Painel operacional','primary')}</div><div class="notice" style="margin:0 0 16px"><b>Visualização local:</b> estes indicadores usam as inspeções cadastradas neste dispositivo. A visão única de todas as equipes só estará disponível após a implantação da API e a consulta centralizada aos dados.</div><div class="schedule-grid">${metrics.map(([key,label,n,cls])=>`<button type="button" class="schedule-stat ${cls} ${dashboardFilter===key?'selected':''}" data-action="dashFilter:${key}"><strong>${n}</strong><span>${esc(label)}</span></button>`).join('')}</div><div class="card"><div class="card-head"><div><h2>Programação por estação</h2><p class="muted small">Última inspeção finalizada por estação, com histórico preservado.</p></div><div class="btnrow">${button('loadDashboard','Consultar servidor','tiny')}${button('dashFilter:todos','Mostrar todas','tiny')}</div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>Estação</th><th>Última inspeção</th><th>Próxima preventiva</th><th>Periodicidade</th><th>Situação</th><th>Histórico</th><th>Ação</th></tr></thead><tbody>${filtered.map(x=>`<tr><td><b>${esc(x.r.nome||'Estação sem nome')}</b></td><td>${esc(x.r.finalizedAt?fmt(x.r.finalizedAt.slice(0,10)):'Não finalizada')}</td><td>${esc(x.state.due?fmt(x.state.due):'—')}</td><td>${esc(x.r.schedulePeriod?x.r.schedulePeriod+' dias':'—')}</td><td>${scheduleChip(x.state)}</td><td>${x.history} registro(s)</td><td>${button('open:'+x.r.id,'Abrir','tiny')}</td></tr>`).join('')||'<tr><td colspan="7">Nenhuma estação nesta situação.</td></tr>'}</tbody></table></div></div>${inv13Dashboard()}<div class="card"><h2>Sincronização</h2><p><b>${pending}</b> inspeção(ões) finalizada(s) aguardando confirmação de envio.</p><p class="muted small">O alerta visual de vencimento muda de cor conforme a data atual. Para enviar e-mail automaticamente, o TI deverá configurar um serviço de avisos no servidor.</p></div>${remote}<div class="footer">InfraTools · Infraestrutura O&M · Dashboard Gerencial v1.9</div></div>`}
+
+function render(){window.VOANET_PORTAL?.updateOverview?.();const root=document.getElementById('app');if(isGoogleMode()&&!googleUser){root.innerHTML=googleLoginView();return}if(isGoogleMode()&&view==='googleAccess'&&typeof googleAccessView==='function'){root.innerHTML=googleAccessView();return}if(isGoogleMode()&&view==='googleCentral'){root.innerHTML=googleCentralView();return}if(view==='dashboard'){root.innerHTML=renderDashboard();return}if(view==='assets'){root.innerHTML=renderAssetsOverview();return}if(view==='fttx'){root.innerHTML=renderFttx();return}if(!cur()||view==='home'){view='home';root.innerHTML=renderHome();return}const r=cur(), index=nav.findIndex(n=>n[0]===view);root.innerHTML=`<div class="shell"><aside class="sidebar"><div class="section-name">Inspeção</div>${nav.map(([key,title,n])=>`<button class="nav-btn ${key===view?'active':''}" data-nav="${key}"><span class="n">${n}</span>${esc(title)}</button>`).join('')}<div class="notice">Somente registros visuais e informações autorizadas. Avaliações elétricas devem ser realizadas por profissionais habilitados.</div></aside><main class="main"><div class="toprow"><div><div class="eyebrow">${esc(r.id)} • ${esc(r.equipe||'O&M')}</div><h1>${esc(r.nome||'Nova estação — não identificada')}</h1><span class="muted small">${esc(r.municipio||'Localização não informada')} · ${fmt(r.data)}</span></div><div class="btnrow">${button('home','← Estações','tiny')}${button('save','Salvar','tiny primary')}</div></div>${renderSection(r,index)}<div class="btnrow" style="justify-content:space-between">${button('prev','← Anterior','')}${button('next','Próxima etapa →','primary')}</div><div class="footer">InfraTools · Infraestrutura O&M · Inspeção Preventiva · Versão 2.2 (homologação) • Cronograma e sincronização quando configurada</div></main></div>`;if(view==='fotos')refreshPhotos()}
+// Visualização de homologação: não concede permissões, apenas ordena atalhos.
+let rolePreview='gestao_interna';
+const managementRoles=new Set(['gestao_interna']);
+function normalizeCorporateRole(v){
+ const role=String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\s-]+/g,'_');
+ if(['coordenacao','coordenador','coordination'].includes(role))return 'gestao_interna';
+ if(['supervisao','supervisor'].includes(role))return 'gestao_interna';
+ if(['gestao_interna','internal_management','gestor_interno'].includes(role))return 'gestao_interna';
+ if(['encarregado','field_lead'].includes(role))return 'gestao_interna';
+ if(['tecnico','tecnico_de_campo','technician','field_technician'].includes(role))return 'tecnico';
+ if(['ti','administrador_ti','admin','it_admin'].includes(role))return 'ti';
+ return null;
+}
+function effectiveHomeRole(){
+ if(isGoogleMode())return googleUser?.role==='GESTAO'?'gestao_interna':'tecnico';
+ // Sem perfil validado pelo servidor, a seleção serve exclusivamente para demonstrar a interface.
+ const authenticatedRole=normalizeCorporateRole(internalProfile?.role);
+ return authenticatedRole||rolePreview;
+}
+function homeTile(action,icon,title,detail){return `<button class="home-tile" type="button" data-action="${action}"><span class="tile-icon" aria-hidden="true">${icon}</span><span class="tile-copy"><strong>${esc(title)}</strong><small>${esc(detail)}</small></span><span aria-hidden="true">›</span></button>`}
+function renderReceivedOverview(){
+  if(!isGoogleMode()||!googleUser)return '';
+  const manager=googleUser.role==='GESTAO';
+  const rows=googleCentralItems.slice(0,5).map(item=>`<tr><td>${esc(item.station)}</td><td>${esc(fmt(item.date))}</td><td>${esc(item.technician||'—')}</td></tr>`).join('');
+  return `<section class="card"><div class="card-head"><div><h2>${manager?'Inspeções recebidas da equipe':'Minhas inspeções enviadas'}</h2>
+    <p class="small muted">${esc(googleCentralStatus())}${googleCentralUpdated?' · '+(googleSummary?.total??googleCentralItems.length)+' registro(s)':''}</p>
+    </div>${button(manager?'homeReceived':'googleCentral','Abrir histórico','primary tiny')}</div>
+    ${rows?`<div class="table-scroll"><table class="data-table"><thead><tr><th>Estação</th><th>Vistoria</th><th>Técnico</th></tr></thead><tbody>${rows}</tbody></table></div>`
+      :googleCentralUpdated&&!googleCentralBusy?'<p>Nenhuma inspeção sincronizada para este perfil.</p>':''}</section>`;
+}
+function renderHome(){
+ const role=effectiveHomeRole(),isManager=managementRoles.has(role),isIT=role==='ti';
+ const managerTiles=[
+  [isGoogleMode()?'googleCentral':'dashboard','▦','Dashboard Gerencial','Consulta central das inspeções recebidas'],
+  [isGoogleMode()?'homeReceived':'homeStations','▤','Inspeções Recebidas',isGoogleMode()?'Histórico das inspeções sincronizadas pela equipe':'Consultar registros deste dispositivo'],
+  ['homeSchedule','▣','Cronograma','Acompanhar inspeções previstas e vencidas'],
+  ['homeIssues','☑','Planos de Ação',isGoogleMode()?'Consultar ações das inspeções recebidas da equipe':'Consultar ações das inspeções deste dispositivo'],
+  ['homeAssets','▥','Gestão de Ativos','Inventário, transceivers e alertas de baterias'],
+  ...(!isGoogleMode()?[['homeFttx','▤','Levantamento FTTx','Quantitativos de rede e lista para o almoxarifado']]:[]),
+  ['new','＋','Nova Inspeção','Realizar vistoria quando necessário']
+ ];
+ const technicianTiles=[
+  ['new','＋','Nova Inspeção','Iniciar uma vistoria de campo'],
+  ['homeStations','▤','Minhas Inspeções','Continuar, finalizar ou gerar relatório'],
+  ['homePending','⇧','Envios Pendentes','Conferir registros que precisam de sincronização'],
+  ['homeReports','▧','Relatórios','Abrir uma inspeção e gerar relatório com fotos'],[isGoogleMode()?'googleCentral':'dashboard','▦','Minhas inspeções enviadas','Consulta das minhas inspeções na base central'],['homeAssets','▥','Gestão de Ativos','Consultar inventário e baterias']
+ ];
+ const itTiles=[
+  ['homeAccess','♙','Identidades e Permissões','Requisitos para acesso corporativo'],
+  ['homePending','⇧','Sincronização','Pendências de envio do dispositivo'],
+  ['dashboard','▦','Painel de Homologação','Indicadores locais para validação'],
+  ['homeStations','▤','Registros','Inspecionar testes da aplicação']
+ ];
+ const roleName={gestao_interna:'Gestão Interna / Análise',tecnico:'Equipe Infraestrutura O&M',ti:'Administrador TI'};
+ const tiles=(isManager?managerTiles:isIT?itTiles:technicianTiles).map(t=>homeTile(...t)).join('')+(isGoogleMode()&&isManager&&googleCapabilities.accessAdmin?homeTile('googleAccess','♙','Gerenciar acessos','Cadastrar operadores, gerar chaves e desativar acessos'):'');
+ const rolePicker=isGoogleMode()?googleProfilePanel():!internalProfile?`<div class="card profile-preview"><div class="card-head"><div><h2>Prévia de navegação por perfil</h2><p class="muted small">Somente para homologação visual. Trocar a opção não autentica nem concede permissões. A validação real será feita pela API do TI.</p></div></div><div class="field"><label for="role-preview">Simular tela inicial</label><select id="role-preview" data-role-preview><option value="gestao_interna" ${role==='gestao_interna'?'selected':''}>Gestão Interna / Análise</option><option value="tecnico" ${role==='tecnico'?'selected':''}>Equipe Infraestrutura O&M</option><option value="ti" ${role==='ti'?'selected':''}>Administrador TI</option></select></div></div>`:`<div class="notice"><b>Perfil validado pelo servidor:</b> ${esc(roleName[role]||'Não identificado')}.</div>`;
+ const stats=`<div class="grid3" style="margin-bottom:18px"><div class="stat"><strong>${records.length}</strong><span>Inspeções neste dispositivo</span></div><div class="stat"><strong>${records.reduce((n,r)=>n+ncCount(r),0)}</strong><span>Não conformidades registradas</span></div><div class="stat"><strong>${records.reduce((n,r)=>n+r.photos.length,0)}</strong><span>Fotos vinculadas</span></div></div>`;
+ return `<div class="shell inspection-home"><div class="home-hero inspection-home-hero"><div><h1>Inspeções POPs</h1><p>${isManager?'Acompanhe as vistorias da equipe, os relatórios e as pendências por estação.':'Registre as vistorias de campo e acompanhe seus envios.'}</p></div><div class="btnrow">${isManager?button(isGoogleMode()?'homeReceived':'dashboard',isGoogleMode()?'Abrir inspeções recebidas':'Dashboard Gerencial','primary'):button('new','+ Nova inspeção','primary')}</div></div>${rolePicker}<div class="card"><div class="card-head"><div><h2>${isManager?'Área de Gestão':isIT?'Área Administrativa':'Área de Campo'}</h2></div></div><div class="home-tile-grid">${tiles}</div></div>${renderReceivedOverview()}<div class="card" id="estacoes"><div class="card-head"><div><h2>Inspeções neste dispositivo</h2><p class="small muted" style="margin:0">Inspeções preenchidas ou importadas neste navegador.</p></div><div class="btnrow">${isGoogleMode()&&isManager?button('homeReceived','Ver inspeções recebidas','tiny'):''}${button('import','Importar backup','tiny')}</div></div>${stats}${records.length?records.slice().sort((a,b)=>b.updated.localeCompare(a.updated)).map(r=>`<div class="record"><div class="record-main"><strong>${esc(r.nome||'Estação sem nome')}</strong><small>${esc(r.inspetor||'Técnico não informado')} · ${fmt(r.data)} · ${completed(r)}/${totalChecks()} verificações · ${scheduleChip(scheduleState(r))}</small></div><div class="btnrow">${button('open:'+r.id,'Abrir','primary tiny')}${button('delete:'+r.id,'Excluir','danger tiny')}</div></div>`).join(''):`<div class="empty"><strong>Nenhuma inspeção neste dispositivo</strong>${button('new','+ Iniciar inspeção','primary')}</div>`}</div><div id="sync-section">${syncPanel()}</div>${isGoogleMode()?'<div class="notice">As permissões são verificadas no serviço. O painel local mostra registros deste usuário neste navegador; o painel central consulta a planilha.</div>':`<div class="notice"><b>Segurança:</b> os perfis desta prévia são apenas navegação visual. Sem login e autorização validados no backend, não há isolamento entre usuários. Os dados permanecem neste dispositivo até sincronização confirmada pelo servidor.</div>`}<div class="footer">InfraTools · Gestão de Infraestrutura · Homologação v2.1</div></div><input id="importFile" type="file" accept="application/json,.json" hidden>`;
+}
+function inspectionValidation(r){
+ const errors=[],warnings=[];
+ if(!r)return {errors:[{step:"dados",message:"Nenhuma inspeção ativa."}],warnings};
+ const google=typeof isGoogleMode==="function"&&isGoogleMode();
+ const station=google&&typeof googleStation==="function"?googleStation(r):null;
+ if(google){if(!station?.days)errors.push({step:"dados",message:"Selecione um POP cadastrado com regra de prazo (ALTA ou MÉDIA)."});}
+ else if(!String(r.nome||"").trim())errors.push({step:"dados",message:"Informe o nome ou código da estação."});
+ if(!String(r.data||"").trim())errors.push({step:"dados",message:"Informe a data da vistoria."});
+ if(!String(r.inspetor||"").trim())errors.push({step:"dados",message:"Informe o Técnico 01."});
+ if(!String(r.tipo||"").trim())errors.push({step:"dados",message:"Selecione o tipo de inspeção."});
+ const access=String(r.acesso||"").trim();
+ if(!access)errors.push({step:"dados",message:"Informe a condição de acesso à estação."});
+ if(access==="Sem acesso"){
+  const reason=[r.observacoes,r.restricoesAcesso,r.sintese].some(v=>String(v||"").trim().length>=5);
+  if(!reason)errors.push({step:"dados",message:"Com acesso indisponível, registre o motivo em Observações gerais ou Restrições de acesso."});
+  if(!(r.photos||[]).length)warnings.push({step:"fotos",message:"Anexe ao menos 1 foto da fachada ou impedimento de acesso (recomendado)."});
+  return {errors,warnings};
+ }
+ if(!["Sim","Não"].includes(r.torrePresenca))errors.push({step:"torre",message:"Informe se a base possui torre (Sim ou Não)."});
+ if(!["Sim","Não"].includes(r.cftvPresenca))errors.push({step:"cftv",message:"Informe se a estação possui câmeras CFTV (Sim ou Não)."});
+ const missingNcNotes=[],missingNcPhotos=[];
+ for(const g of groups){
+  for(const [id] of g.items){
+   const c=r.checks?.[id];
+   if(c?.status!=="NC")continue;
+   if(!String(c.note||"").trim())missingNcNotes.push({step:g.key,id});
+   if(!photosForTarget(r,"check:"+id).length)missingNcPhotos.push({step:g.key,id});
+  }
+ }
+ if(missingNcNotes.length){
+  const list=missingNcNotes.slice(0,4).map(x=>x.id).join(", ")+(missingNcNotes.length>4?"…":"");
+  errors.push({step:missingNcNotes[0].step,message:`Descreva a observação nos itens NC: ${list}.`});
+ }
+ if(missingNcPhotos.length){
+  const list=missingNcPhotos.slice(0,4).map(x=>x.id).join(", ")+(missingNcPhotos.length>4?"…":"");
+  warnings.push({step:missingNcPhotos[0].step,message:`Itens NC sem foto vinculada: ${list}.`});
+ }
+ const nc=ncCount(r);
+ if(!r.classificacao||r.classificacao==="Não classificada")errors.push({step:"resumo",message:"Defina a criticidade operacional no Resumo."});
+ if((nc>0||["Alta","Crítica"].includes(r.classificacao))&&!String(r.sintese||"").trim()){
+  errors.push({step:"resumo",message:"Preencha a síntese da inspeção (obrigatória quando há NC ou criticidade Alta/Crítica)."});
+ }
+ if(nc>0&&!(r.issues||[]).length){
+  warnings.push({step:"pendencias",action:"suggestIssues",actionLabel:"Gerar a partir das NC",message:`Há ${nc} não conformidade(s) sem registro no Plano de ação.`});
+ }
+ const hasGps=String(r.latitude||"").trim()&&String(r.longitude||"").trim();
+ if(!hasGps)warnings.push({step:"dados",message:"Coordenadas GPS não preenchidas (opcional, mas recomendado para o mapa)."});
+ const reviewedGroups=[["equipamentos",r.inventory||[]],["climatizadores",r.equipamentos?.climatizadores||[]],["retificadoras",r.equipamentos?.retificadoras||[]],["dios",r.equipamentos?.dios||[]],["transceivers",r.invTransceivers||[]]];
+ let missingAssetId=0;
+ for(const [code,list] of reviewedGroups){
+  if(!["mantido","alterado"].includes(review22(r,code)))continue;
+  for(const item of list){
+   const hasId=String(item.serie||item.serial||"").trim()||String(item.patrimonio||"").trim()||String(item.centralId||"").trim();
+   if(!hasId)missingAssetId++;
+  }
+ }
+ if(missingAssetId>0)warnings.push({step:"inventario",message:`${missingAssetId} equipamento(s) em grupo conferido estão sem nº de série nem patrimônio (geram pendência na base central).`});
+ for(const source of r.equipamentos?.bancos||[]){
+  const hasReadings=(source.baterias||[]).some(unit=>[unit.identificacao,unit.modelo,unit.serie,unit.tensao].some(value=>String(value??'').trim()));
+  if(hasReadings&&!measuredBankInventoryMatches(r,source).length){
+   warnings.push({step:'baterias',message:`Banco “${source.identificacao||'sem identificação'}”: aproveite os dados das medições no inventário para atualizar a planilha.`});
+  }
+ }
+ for(const bank of r.invBatteryBanks||[]){
+  const units=bank.baterias||[];
+  if(units.length&&bank.cadastroCompleto!==true)warnings.push({step:"inventario",message:`Banco "${bank.identificacao||"sem identificação"}": marque "cadastro completo" após conferir todas as baterias.`});
+ }
+ return {errors,warnings};
+}
+function renderValidationSummary(r){
+ const {errors,warnings}=inspectionValidation(r);
+ const ready=!errors.length;
+ const stepName=key=>nav.find(n=>n[0]===key)?.[1]||"Ir";
+ return `<div class="card validation-card ${ready?"validation-ready":""}">
+  <div class="card-head"><div><h2>Conferência antes de finalizar</h2>
+  <p class="muted small">${ready?"Todos os campos obrigatórios foram preenchidos.":"Complete os itens obrigatórios abaixo antes de sincronizar."}</p></div>
+  <span class="tag ${ready?"green":"red"}">${ready?"Pronta para envio":errors.length+" obrigatório(s)"}</span></div>
+  <ul class="validation-list">
+   ${ready?`<li class="validation-item validation-item-ok"><span>✓ Identificação, acesso, caracterização e resumo obrigatórios conferidos.</span></li>`:errors.map(item=>`<li class="validation-item validation-item-error"><span>${esc(item.message)}</span><button type="button" class="btn tiny" data-nav="${esc(item.step)}">Ir para ${esc(stepName(item.step))}</button></li>`).join("")}
+   ${warnings.map(item=>`<li class="validation-item validation-item-warning"><span>⚠ ${esc(item.message)}</span><span class="btnrow">${item.action?button(item.action,item.actionLabel,"tiny"):""}<button type="button" class="btn tiny" data-nav="${esc(item.step)}">${esc(stepName(item.step))}</button></span></li>`).join("")}
+  </ul></div>`;
+}
+function specialSection(r){
+ if(view==='torre')return `<div class="card feature-card"><div class="eyebrow">Caracterização da estação</div><h2>🗼 Estrutura de torre</h2><p class="muted small">Registre se a base possui torre. Em bases sem torre, os itens TR recebem “Não se aplica”. Somente inspeção visual a partir de local seguro e documentos disponíveis; avaliação ou acesso à estrutura exige profissional habilitado.</p><div class="grid">${htmlField('torrePresenca','Esta base possui torre?','select',['Não verificado','Sim','Não'],'',true)}${htmlField('torreTipo','Tipo de estrutura','select',['','Autoportante','Estaiada','Monopolo','Outra','Não identificado'])}${htmlField('torreAltura','Altura informada (m)','text','Se disponível em documentação')}${htmlField('torreLaudo','Data do último laudo/inspeção estrutural','date')}${htmlField('torreObs','Observações e recomendações','textarea','Registre evidências, documentos e pontos a verificar','full')}</div>${r.torrePresenca==='Não'?'<div class="subtle" style="margin-top:14px">Base sem torre: checklist estrutural classificado como não aplicável. Isso não indica conformidade de outros sistemas.</div>':''}</div>`;
+ if(view==='cftv')return `<div class="card feature-card"><div class="eyebrow">Monitoramento patrimonial</div><h2>📹 Câmeras e gravação (CFTV)</h2><p class="muted small">Responda separadamente se existem câmeras, se fornecem imagem e se a gravação foi efetivamente verificada. A ausência de câmeras não é uma não conformidade automática quando não há exigência definida.</p><div class="grid">${htmlField('cftvPresenca','A estação possui câmeras?','select',['Não verificado','Sim','Não'],'',true)}${htmlField('cftvObrigatorio','CFTV é obrigatório nesta estação?','select',['Não definido','Sim','Não'])}${htmlField('cftvQtd','Quantidade identificada','number','Total de câmeras')}${htmlField('cftvEstado','Imagem das câmeras','select',['Não verificado','Operacional','Parcial','Sem imagem','Não se aplica'])}${htmlField('cftvGravacao','Status da gravação','select',['Não verificado','Gravação confirmada','Não grava','Grava parcialmente','Não se aplica'])}${htmlField('cftvUltimoTeste','Data do último teste de gravação','date')}${htmlField('cftvObs','Observações de monitoramento','textarea','Indicar apenas resultados, sem senhas ou credenciais','full')}</div><div class="subtle" style="margin-top:14px">Para confirmar a gravação, use evidências de teste autorizado. Não inclua senhas, IPs privados ou imagens sensíveis nos relatórios de demonstração.</div></div>`;
+ return '';
+}
+function captureGps(){
+ const r=cur();if(!r)return;
+ const inform=t=>{const el=document.getElementById('gpsMessage');if(el)el.textContent=t};
+ if(!('geolocation' in navigator)){inform('GPS indisponível neste dispositivo. Preencha as coordenadas manualmente.');return}
+ if(!window.isSecureContext){inform('Para usar a localização automática, abra o aplicativo em HTTPS. O preenchimento manual está disponível.');return}
+ inform('Solicitando permissão para obter a localização…');
+ navigator.geolocation.getCurrentPosition(pos=>{
+   if(cur()?.id!==r.id)return;
+   r.latitude=pos.coords.latitude.toFixed(6);r.longitude=pos.coords.longitude.toFixed(6);
+   r.precisaoGps=Number.isFinite(pos.coords.accuracy)?Math.round(pos.coords.accuracy):null;
+   r.obtidaGpsEm=new Date(pos.timestamp||Date.now()).toISOString();
+   change();render();
+   inform('Localização capturada. Precisão aproximada: '+(r.precisaoGps??'não informada')+' m. Confira no mapa.');
+ },err=>{
+  const reason=err.code===1?'Permissão negada.':err.code===2?'Localização indisponível.':'Tempo limite excedido.';
+  inform(reason+' Informe latitude e longitude manualmente.');
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+function renderMapLink(r){
+ const lat=Number(String(r.latitude||'').replace(',','.')),lon=Number(String(r.longitude||'').replace(',','.'));
+ const valid=String(r.latitude||'').trim()&&String(r.longitude||'').trim()&&Number.isFinite(lat)&&Number.isFinite(lon)&&Math.abs(lat)<=90&&Math.abs(lon)<=180;
+ return `<div class="field full" id="gps-map-link"><label>Localização no mapa</label>${valid?`<a href="https://www.google.com/maps?q=${lat},${lon}" rel="noopener noreferrer" target="_blank">Abrir localização no Google Maps ↗</a>`:'Preencha latitude e longitude válidas; o link será habilitado após sair do campo.'}</div>`;
+}
+const unitDefinitions={
+ retificadoras:{title:'Retificadoras instaladas',unit:'Retificadora',fields:[['fabricante','Fabricante','select',['Delta','Emerson','XPS','Huawei','Volt','Vertiv','Outro']],['modelo','Modelo'],['patrimonio','Patrimônio'],['serie','Número de série'],['tensao','Tensão de saída CC (V)'],['capacidadeCC','Capacidade total instalada CC (A)'],['urAplicavel','Unidades retificadoras (UR)','select',['Não verificado','Sim','Não se aplica']],['urInstaladas','Total de módulos UR instalados'],['urCorrenteModulo','Capacidade nominal por módulo (A)'],['urSlots','Total de posições / capacidade para expansão'],['urObservacao','Configuração dos módulos e limitações de capacidade'],['uscc','USCC — unidade de supervisão e controle','select',['Não verificado','Instalada','Não instalada','Não se aplica']],['usccModelo','Modelo / identificação da USCC'],['usccRemoto','Acesso remoto / comunicação USCC','select',['Não verificado','Operacional','Sem comunicação','Não se aplica']],['estado','Estado do equipamento','select',['Não verificado','Operacional','Atenção','Crítico','Inativo']],...['01','02','03','04'].map(n=>['ur'+n,'UR '+n,'select',['Não verificado','OK','OUT','N/A']]),['observacao','Observações']]},
+ bancos:{title:'Bancos de baterias e unidades individuais',unit:'Banco de baterias',fields:[['identificacao','Identificação do banco'],['quantidade','Número de baterias'],['capacidade','Capacidade (Ah)'],['observacao','Observações']]},
+ climatizadores:{title:'Equipamentos de climatização',unit:'Ar-condicionado',fields:[['marca','Fabricante'],['modelo','Modelo'],['patrimonio','Patrimônio'],['serie','Número de série'],['capacidade','Capacidade (BTU/h)'],['tipo','Tipo do aparelho'],['gas','Tipo de gás'],['cargaGas','Carga de gás (g ou kg)'],['instalacao','Data de instalação (AAAA-MM-DD ou DD/MM/AAAA)'],['corrente','Corrente medida (A) · opcional'],['temperatura','Temperatura medida (°C) · opcional'],['estado','Estado','select',['Não verificado','Operacional','Atenção','Crítico','Inativo']],['observacao','Observações']]},
+ dios:{title:'Distribuidores internos ópticos (DIOs)',unit:'DIO',fields:[['identificacao','Identificação'],['modelo','Tipo / modelo'],['portas','Capacidade / número de portas'],['patrimonio','Patrimônio'],['serie','Número de série'],['observacao','Observações']]}
+};
+function ensureUnits(r){if(!r.equipamentos||typeof r.equipamentos!=='object')r.equipamentos={};for(const k in unitDefinitions)if(!Array.isArray(r.equipamentos[k]))r.equipamentos[k]=[]}
+let photoTargetsCache=null,photoTargetsSource=null,photoTargetsCount=-1;
+function photosForTarget(r,target){
+  const list=r.photos||[];
+  if(photoTargetsSource!==list||photoTargetsCount!==list.length){
+    photoTargetsSource=list;photoTargetsCount=list.length;photoTargetsCache=new Map();
+    for(const p of list){
+      const key=p.target||'';
+      let bucket=photoTargetsCache.get(key);
+      if(!bucket){bucket=[];photoTargetsCache.set(key,bucket);}
+      bucket.push(p);
+    }
+  }
+  return photoTargetsCache.get(target)||[];
+}
+function photoAttachments(r,target){const matches=photosForTarget(r,target);return `<div class="inline-evidence"><label>Evidências fotográficas (${matches.length})</label><div class="evidence-actions"><label class="evidence-upload">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-photo-target="${esc(target)}" aria-label="Tirar foto do item"></label><label class="evidence-upload">🖼️ Selecionar arquivos<input type="file" accept="image/*" data-photo-target="${esc(target)}" aria-label="Selecionar fotos do item" multiple></label></div><div class="muted small">Foto vinculada a este item e organizada por equipamento e seção no relatório PDF.</div>${matches.map(p=>`<div class="linked-photo"><span>📷 ${esc(p.name)}</span>${button('removePhoto:'+p.id,'Excluir','danger tiny')}</div>`).join('')}</div>`}
+function unitField(type,i,f){let [key,label,kind,options]=f;const r=cur(),v=r.equipamentos[type][i][key]??'';const fieldId='unit-'+type+'-'+i+'-'+key;
+ const decimal=type==='climatizadores'&&['temperatura','corrente'].includes(key);
+ return `<div class="field"><label for="${fieldId}">${esc(label)}</label>${kind==='select'?`<select id="${fieldId}" data-unit="${type}" data-unit-index="${i}" data-unit-field="${key}">${options.map(o=>`<option value="${esc(o)}" ${v===o?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="${fieldId}" ${decimal?'inputmode="decimal" placeholder="Ex.: 23,5"':''} data-unit="${type}" data-unit-index="${i}" data-unit-field="${key}" value="${esc(v)}">`}</div>`}
+function climateReview(r){
+ const skipped=review22(r,'climatizadores')==='fora_escopo';
+ return `<div class="field"><label>Conferência de climatização nesta visita</label>${inventoryReviewSelect(r,'climatizadores')}
+   <p class="muted small">${skipped?'O cadastro de climatização fica preservado. Os dados deste bloco ficam no rascunho.':
+    'Temperatura e corrente são opcionais. Preencha somente o que foi medido nesta visita. Campo vazio preserva a última medição da base central.'}</p></div>`;
+}
+function renderUnits(r,type){ensureUnits(r);const def=unitDefinitions[type];const skipped=type==='climatizadores'&&review22(r,type)==='fora_escopo';return `<div class="card"><div class="card-head"><div><h2>${def.title}</h2><p class="muted small">${type==='bancos'?'Registre as medições e as fotos desta vistoria. Ao terminar cada banco, use o botão para aproveitar os dados no inventário que alimenta a planilha.':'Cadastre os equipamentos efetivamente existentes na estação, com foto por unidade.'}</p></div>${skipped?'':button('addUnit:'+type,'+ Adicionar','primary tiny')}</div>${type==='climatizadores'?climateReview(r):''}${skipped?'':r.equipamentos[type].length?r.equipamentos[type].map((u,i)=>`<div class="unit-block"><div class="card-head"><strong>${def.unit} ${i+1}</strong>${button('removeUnit:'+type+':'+u.id,'Remover','danger tiny')}</div><div class="grid">${def.fields.map(f=>unitField(type,i,f)).join('')}</div>${type==='bancos'?`<div class="card-head"><strong>Baterias individuais</strong>${button('addBattery:'+u.id,'+ Bateria','tiny')}</div>${(u.baterias||[]).map((b,j)=>`<div class="battery-unit"><strong>Bateria ${j+1}</strong>${button('removeBattery:'+u.id+':'+b.id,'Remover','danger tiny')}<div class="grid">${['identificacao','modelo','serie','tensao','observacao'].map(k=>`<div class="field"><label>${({identificacao:'Identificação',modelo:'Modelo',serie:'Número de série',tensao:'Tensão medida (V)',observacao:'Observação'})[k]}</label><input data-battery="${u.id}" data-battery-id="${b.id}" data-battery-field="${k}" ${k==='tensao'?'inputmode="decimal"':''} value="${esc(b[k]||'')}"></div>`).join('')}</div>${photoAttachments(r,'bateria:'+b.id)}</div>`).join('')}${measuredBatteryHandoff(r,u)}`:''}${photoAttachments(r,'unidade:'+u.id)}</div>`).join(''):'<p class="muted">Nenhuma unidade cadastrada. Use “Adicionar” para registrar uma ou mais.</p>'}</div>`}
+
+function interData(r){if(!r.interligacoes||typeof r.interligacoes!=='object')r.interligacoes={};return r.interligacoes}
+function interField(r,key,label,type='text',opts=null){const v=interData(r)[key]||'';if(type==='select')return `<div class="field"><label for="inter-${key}">${esc(label)}</label><select data-inter="${key}" id="inter-${key}">${opts.map(([value,title])=>`<option value="${esc(value)}" ${v===value?'selected':''}>${esc(title)}</option>`).join('')}</select></div>`;if(type==='textarea')return `<div class="field full"><label for="inter-${key}">${esc(label)}</label><textarea data-inter="${key}" id="inter-${key}" placeholder="Informe detalhes da validação, divergências e referências">${esc(v)}</textarea></div>`;return `<div class="field"><label for="inter-${key}">${esc(label)}</label><input data-inter="${key}" id="inter-${key}" type="${type}" value="${esc(v)}"></div>`}
+function renderInterligacoes(r){const x=interData(r);return `<div class="card"><div class="eyebrow">Governança técnica de circuitos</div><h2>Planilha de Interligações DIO e Equipamentos</h2><p class="muted small">Conferir a planilha vigente com os circuitos e conexões efetivamente identificados, sem manobras não autorizadas. C somente quando a correspondência for validada; NC quando desatualizada ou divergente; NA quando a estação não utilizar essa planilha; NV quando não conferida.</p><div class="grid">${interField(r,'status','Situação da planilha','select',[['NV','NV — Não verificado'],['C','C — Conforme / atualizada e validada'],['NC','NC — Não conforme / desatualizada'],['NA','NA — Não se aplica']])}${interField(r,'circuitos','Conferência dos circuitos e interligações','select',[['NV','NV — Ainda não verificados'],['C','C — Conferidos e compatíveis'],['NC','NC — Divergência identificada'],['NA','NA — Não se aplica']])}${interField(r,'referencia','Referência / versão / link da planilha')}${interField(r,'registroAnterior','Existe registro da última atualização anterior?','select',[['Não verificado','Não verificado'],['Sim','Sim, há registro anterior'],['Não','Não, não há registro anterior'],['Não se aplica','Não se aplica']])}${interField(r,'dataUltima','Data da última atualização registrada (se houver)','date')}${interField(r,'tecnico','Técnico responsável pela atualização')}${interField(r,'dataConferencia','Data da conferência dos circuitos','date')}${interField(r,'atualizadaNaInspecao','Planilha atualizada nesta inspeção?','select',[['Não informado','Não informado'],['Sim','Sim — atualização concluída'],['Não','Não — atualização não realizada'],['Não se aplica','Não se aplica']])}${interField(r,'observacoes','Situação atual / divergências / circuitos pendentes','textarea')}</div>${photoAttachments(r,'interligacoes:planilha')}<div class="subtle" style="margin-top:16px"><b>Validação antes de novas ativações:</b> ${x.status==='C'&&x.circuitos==='C'&&x.tecnico&&x.dataUltima?'Planilha e circuitos declarados conformes, com responsável e data registrados. Conferir procedimento de aprovação da operação.':'Documentação ainda não liberada para ser considerada validada por este checklist. Conferir e regularizar as divergências antes de novas ativações, conforme procedimento interno.'}</div></div>`}
+function renderSection(r,index){if(view==='interligacoes')return renderInterligacoes(r);if(view==='dados'){const showOccDetails=['Alugada','Colocation'].includes(r.ocupacao)||r.acesso==='Sem acesso'||[r.parceiroOcupacao,r.contatoOcupacao,r.horarioAcesso,r.restricoesAcesso].some(v=>String(v||'').trim());const noAccess=r.acesso==='Sem acesso';return `<div class="card"><h2>01 · Identificação e rastreabilidade</h2><p class="muted small">Campos com <span class="req-mark">*</span> são obrigatórios para finalizar. Demais campos são opcionais.</p><div class="v22-note"><b>Inventário já cadastrado?</b> Informe o mesmo nome/código da estação e utilize a opção abaixo para aproveitar os equipamentos de uma inspeção finalizada neste navegador. Confirme os dados durante a vistoria.<div class="btnrow" style="margin-top:10px">${button('reuseInventory22','↺ Reutilizar inventário anterior','tiny primary')}</div></div><div class="grid">${isGoogleMode()?googleStationField(r):''}${htmlField('nome','Nome / código da estação','text','Ex.: Sarandy','',true)}${htmlField('municipio','Município e localização','text','Cidade / bairro / referência')}${htmlField('data','Data da vistoria','date','','',true)}${htmlField('inspetor','Técnico 01','text','Nome completo','',true)}${htmlField('inspetorAux','Técnico 02 (opcional)','text','Nome completo')}${htmlField('tipo','Tipo de inspeção','select',['Preventiva','Corretiva','Diagnóstico inicial','Retorno / validação'],'',true)}${htmlField('acesso','Condição de acesso','select',['','Liberado','Restrito','Sem acesso'],'',true)}${htmlField('inicio','Início (automático)','time')}${htmlField('fim','Término (preenchido ao finalizar)','time')}${htmlField('equipe','Equipe responsável','text','Informe a equipe que realizou a inspeção')}${htmlField('os','OS / SIGA+ (opcional)')}${htmlField('ocupacao','Tipo de ocupação da estação','select',['','Própria','Alugada','Colocation'])}<details class="optional-fields" ${showOccDetails?'open':''}><summary>Detalhes de ocupação e contato para acesso (opcional / colocation)</summary><div class="grid">${htmlField('parceiroOcupacao','Proprietário / parceiro responsável','text','Se aplicável')}${htmlField('contatoOcupacao','Contato para acesso','text','Contato operacional')}${htmlField('horarioAcesso','Horário autorizado para acesso','text','Livre, comercial, agendamento...')}${htmlField('restricoesAcesso',noAccess?'Motivo / restrições de acesso':'Restrições / observações de acesso','textarea','Autorização, escolta, responsável e limitações','full',noAccess)}</div></details>${htmlField('latitude','Latitude (opcional)','text','Ex.: -12.670000')}${htmlField('longitude','Longitude (opcional)','text','Ex.: -38.550000')}<div class="field full"><label>Localização da estação (opcional)</label>${button('captureGps','📍 Usar localização do celular','tiny primary')}<p class="muted small">Solicita permissão ao celular em HTTPS. Se não obtiver sinal ou estiver offline, preencha manualmente ou deixe em branco.</p><p id="gpsMessage" class="muted small" role="status"></p></div>${renderMapLink(r)}</div></div><div class="card"><h2>Caracterização operacional (opcional)</h2><div class="grid">${htmlField('funcao','Função da estação / serviços','textarea','Backbone, distribuição, acesso...','full')}${htmlField('impacto','Clientes, serviços ou áreas impactadas','textarea','','full')}${htmlField('enlaces','Enlaces / dependências','textarea')}${htmlField('redundancia','Redundância de energia / rede','textarea')}${htmlField('historico','Histórico de falhas / OS','textarea','Fontes e datas')}${htmlField('observacoes',noAccess?'Observações gerais / justificativa do impedimento':'Observações gerais','textarea','',noAccess?'full':'',noAccess)}</div></div>`;}
+const g=groups.find(g=>g.key===view);if(g)return `${specialSection(r)}<div class="card"><div class="card-head"><div><div class="eyebrow">Checklist técnico</div><h2>${g.icon} ${g.title}</h2><p class="muted small">C = conforme · NC = não conforme · NA = não se aplica · NV = não verificado</p></div><span class="tag">${g.items.filter(([c])=>r.checks[c]?.status&&r.checks[c]?.status!=='NV').length}/${g.items.length}</span></div>${g.items.map(([id,text])=>{const c=r.checks[id]||{};return `<div class="checkrow"><div class="checktitle"><span class="code">${id}</span> · ${esc(text)}</div><div><select aria-label="Situação ${id}" data-check="${id}" class="${c.status==='NC'?'nc':''}"><option value="NV">NV · Não verificado</option>${['C','NC','NA'].map(s=>`<option value="${s}" ${c.status===s?'selected':''}>${s} · ${labels[s]}</option>`).join('')}</select></div><textarea data-check-note="${id}" class="${c.status==='NC'&&!String(c.note||'').trim()?'nc-note-required':''}" placeholder="${c.status==='NC'?'Descreva a não conformidade (obrigatório para NC)':'Observação, evidência, foto ou OS (opcional)'}">${esc(c.note||'')}</textarea>${photoAttachments(r,'check:'+id)}</div>`}).join('')}</div>${({retificacao:'retificadoras',baterias:'bancos',clima:'climatizadores',telecom:'dios'})[g.key]?renderUnits(r,({retificacao:'retificadoras',baterias:'bancos',clima:'climatizadores',telecom:'dios'})[g.key]):''}`;
+if(view==='medicoes')return `<div class="card"><h2>Leituras e dados quantitativos</h2><p class="muted small">Preencha somente valores obtidos por registros disponíveis ou por profissionais habilitados e autorizados. Não faça ensaios ou manobras apenas para completar este formulário.</p><div class="grid">${readings.map(([k,l])=>readingField(k,l)).join('')}</div></div>`;
+if(view==='inventario')return `${inv22ReviewHtml(r)}${batteryReview22Html(r)}<div class="card"><div class="btnrow">${button('reuseInventory22','↺ Reutilizar inventário da última inspeção','tiny primary')}${typeof renderStationInventoryImport==='function'?renderStationInventoryImport(r):''}</div></div><div class="card"><div class="card-head"><div><h2>13.1 — Equipamentos de rede e demais ativos</h2><p class="muted small">Equipamentos ativos de telecomunicações, energia, baterias e climatização. Registre modelo e série apenas quando confirmados na etiqueta.</p></div>${button('addAsset','+ Adicionar','primary tiny')}</div><div class="table-scroll"><table class="data-table"><thead><tr><th>Tipo / função</th><th>Fabricante e modelo</th><th>Qtd.</th><th>Local / patrimônio</th><th>Confirmação</th><th>Ação</th></tr></thead><tbody>${r.inventory.length?r.inventory.map(a=>`<tr><td>${esc(a.tipo)}</td><td><strong>${esc(a.marca||'—')}</strong><br>${esc(a.modelo||'Modelo pendente')}</td><td>${esc(a.quantidade||'1')}</td><td>${esc(a.local||'—')}<br><small>${esc(a.patrimonio||'')}</small></td><td>${esc(a.confirmacao||'Não identificado')}</td><td>${button('editAsset:'+a.id,'Editar','tiny')}</td></tr>`).join(''):`<tr><td colspan="6" class="muted">Nenhum ativo cadastrado.</td></tr>`}</tbody></table></div></div><div id="assetEditor"></div>${inv13View(r)}`;
+if(view==='fotos')return `<div class="card"><h2>Registros fotográficos</h2><p class="muted small">Fotografe o conjunto, a etiqueta legível e a condição observada. Cada imagem permanece no dispositivo até ser exportada.</p><div class="file-uploader"><div style="font-size:28px">📷</div><strong>Adicionar fotos da estação</strong><p class="muted small">No celular, escolha câmera ou galeria (até 150 fotos por inspeção, dependendo do espaço disponível).</p><div class="evidence-actions"><label class="evidence-upload">📷 Tirar foto<input id="photoCamera" type="file" accept="image/*" capture="environment"></label><label class="evidence-upload">🖼️ Enviar da galeria<input id="photoInput" type="file" accept="image/*" multiple></label></div><p class="muted small">O portal reduz automaticamente o tamanho das fotos. Para séries e etiquetas, fotografe de perto e confira se o texto está legível.</p><div id="photoProcessing" class="muted small" role="status"></div></div><hr class="divline"><div id="photoListing" class="photo-grid"><span class="muted">Carregando fotos...</span></div></div>`;
+if(view==='pendencias')return `<div class="card"><div class="card-head"><div><h2>Plano de ação e pendências</h2><p class="muted small">Vincule cada ocorrência a uma evidência, responsável e prazo.</p></div><div class="btnrow">${button('suggestIssues','Gerar a partir das NC','tiny')}${button('addIssue','+ Pendência','primary tiny')}</div></div><div class="table-scroll"><table class="data-table"><thead><tr><th>ID</th><th>Descrição e ação</th><th>Prioridade</th><th>Status</th><th>Responsável / prazo</th><th>Ação</th></tr></thead><tbody>${r.issues.length?r.issues.map(a=>`<tr><td>${esc(a.id)}</td><td><strong>${esc(a.titulo)}</strong><br>${esc(a.acao||'')}</td><td>${esc(a.prioridade)}</td><td>${esc(a.status)}</td><td>${esc(a.responsavel||'—')}<br>${esc(a.prazo||'')}</td><td>${button('editIssue:'+a.id,'Editar','tiny')}</td></tr>`).join(''):`<tr><td colspan="6" class="muted">Nenhuma pendência registrada.</td></tr>`}</tbody></table></div></div><div id="issueEditor"></div>`;
+if(view==='resumo'){const needSynth=r.acesso!=='Sem acesso'&&(ncCount(r)>0||['Alta','Crítica'].includes(r.classificacao));return `${scheduleForm(r)}${isGoogleMode()?'':syncPanel(r)}<div class="grid3" style="margin-bottom:16px"><div class="stat"><strong>${completed(r)}/${totalChecks()}</strong><span>Checklists avaliados</span></div><div class="stat"><strong>${ncCount(r)}</strong><span>Não conformidades</span></div><div class="stat"><strong>${r.inventory.length} / ${r.photos.length}</strong><span>Ativos / fotos</span></div></div><div class="card"><h2>Resumo técnico e classificação</h2><div class="grid">${htmlField('classificacao','Criticidade operacional','select',['Não classificada','Baixa','Moderada','Alta','Crítica'],'',r.acesso!=='Sem acesso')}${htmlField('sintese',needSynth?'Síntese da inspeção':'Síntese da inspeção (opcional)','textarea','Principais constatações, limites e riscos','full',needSynth)}${htmlField('investimentos','Recomendações e melhorias (opcional)','textarea','Manutenção, CAPEX, OPEX, cronograma','full')}</div></div>${renderValidationSummary(r)} ${isGoogleMode()?googleInspectionSyncCard(r):`<div class="card"><h2>Finalização e sincronização</h2><p class="muted small">A finalização salva o registro neste navegador e tenta gravar os dados na planilha e o PDF no Drive. Se estiver sem rede, marque como pendente e reenvie depois. O PDF continua disponível em Abrir relatório para PDF.</p><p><b>Estado:</b> ${esc(syncStatusText(r))}</p><div class="btnrow">${button('finalize','✓ Finalizar e sincronizar','primary')}${button('retrySync','Reenviar pendentes','tiny')}</div><p class="muted small">A sincronização só estará ativa após configuração do banco, login e autorização corporativa.</p></div>`}<div class="card"><h2>Exportação e compartilhamento</h2><p class="muted small">O relatório com as evidências organizadas por item pode ser aberto em um navegador e salvo em PDF pela opção Imprimir / Salvar em PDF. O backup JSON inclui as imagens para permitir a importação em outro dispositivo com o mesmo aplicativo.</p><div class="btnrow">${button('report','Gerar relatório com fotos (.html)','primary')}${button('backup','Exportar dados completos (.json)')}${button('print','Abrir relatório para PDF')}</div><div class="subtle" style="margin-top:18px" ${isGoogleMode()?'hidden':''}>Importante: publicar o aplicativo em um link <b>não</b> cria banco de dados compartilhado. Após configurar a integração e efetuar login, use Finalizar e sincronizar. Sem conexão, o registro permanece pendente neste dispositivo até o reenvio.</div></div><div class="card"><h3>Estado do checklist</h3><div class="progress"><i style="width:${Math.round(completed(r)/totalChecks()*100)}%"></i></div><p class="muted small">${Math.round(completed(r)/totalChecks()*100)}% dos itens classificados (conforme, não conforme ou não aplicável).</p></div>`;}
+return '<div class="card">Etapa não encontrada.</div>'}
+function navigate(v){if(v==='dashboard'&&isGoogleMode())return openGoogleCentral();flushLocalSave();if(v==='home'){activeId=null;view='home'}else view=v;render();window.scrollTo(0,0)}
+function addRecord(){const r=blank();records.push(r);activeId=r.id;view='dados';saveAll();render();window.scrollTo(0,0)}
+function issueId(r){return (r.nome||'estacao').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9-]+/g,'-').replace(/^-+|-+$/g,'').toLowerCase()}
+function openAsset(id){let r=cur(),a=r.inventory.find(z=>z.id===id)||{id:'AT-'+Date.now().toString(36),tipo:'Telecomunicações',marca:'',modelo:'',quantidade:'1',serial:'',patrimonio:'',local:'',funcao:'',confirmacao:'Não identificado',observacoes:''};document.getElementById('assetEditor').innerHTML=`<div class="card" style="border-color:#e5001c"><h3>${id?'Editar':'Adicionar'} ativo</h3><form id="assetForm"><div class="grid">${[['tipo','Tipo / categoria'],['marca','Fabricante'],['modelo','Modelo exato'],['quantidade','Quantidade'],['serial','Número de série'],['patrimonio','Patrimônio'],['local','Localização no rack'],['funcao','Função']].map(([key,label])=>`<div class="field"><label>${label}</label><input name="${key}" value="${esc(a[key]||'')}"></div>`).join('')}<div class="field"><label>Identificação</label><select name="confirmacao">${['Confirmado na etiqueta','Provável por foto','Não identificado'].map(s=>`<option ${a.confirmacao===s?'selected':''}>${s}</option>`).join('')}</select></div><div class="field"><label>Estado do equipamento</label><select name="estado">${['Não verificado','Operacional','Atenção','Crítico','Inativo'].map(x=>`<option ${a.estado===x?'selected':''}>${x}</option>`).join('')}</select></div><div class="field full"><label>Observações</label><textarea name="observacoes">${esc(a.observacoes||'')}</textarea></div></div><div class="btnrow" style="margin-top:15px"><button class="btn primary" type="submit">Salvar ativo</button>${id?`<button class="btn danger" type="button" data-action="deleteAsset:${id}">Excluir</button>`:''}<button class="btn" type="button" data-action="cancelEditor">Cancelar</button></div></form></div>`;document.getElementById('assetForm').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));if(!data.tipo.trim()){alert('Informe o tipo de equipamento');return}if(id)Object.assign(a,data);else{Object.assign(a,data);r.inventory.push(a)}change();render()}}
+function openIssue(id){let r=cur(),a=r.issues.find(z=>z.id===id)||{id:'PE-'+String(r.issues.length+1).padStart(2,'0'),titulo:'',acao:'',evidencia:'',prioridade:'P2 — Programada',status:'Pendente',responsavel:'',prazo:'',conclusao:''};document.getElementById('issueEditor').innerHTML=`<div class="card" style="border-color:#e5001c"><h3>${id?'Editar':'Adicionar'} pendência</h3><form id="issueForm"><div class="grid">${[['id','Código'],['titulo','Pendência identificada'],['acao','Correção recomendada'],['evidencia','Evidência / foto / referência'],['responsavel','Responsável'],['prazo','Prazo previsto']].map(([key,label])=>`<div class="field ${['titulo','acao'].includes(key)?'full':''}"><label>${label}</label><input name="${key}" value="${esc(a[key]||'')}" ${key==='prazo'?'placeholder="DD/MM/AAAA"':''}></div>`).join('')}<div class="field"><label>Prioridade</label><select name="prioridade">${['P1 — Alta','P2 — Programada','P3 — Planejamento'].map(s=>`<option ${a.prioridade===s?'selected':''}>${s}</option>`).join('')}</select></div><div class="field"><label>Status</label><select name="status">${['Pendente','Em andamento','Aguardando material','Concluído','Cancelado'].map(s=>`<option ${a.status===s?'selected':''}>${s}</option>`).join('')}</select></div><div class="field full"><label>Observação de conclusão / aceite</label><textarea name="conclusao">${esc(a.conclusao||'')}</textarea></div></div><div class="btnrow" style="margin-top:15px"><button class="btn primary" type="submit">Salvar pendência</button>${id?`<button class="btn danger" type="button" data-action="deleteIssue:${id}">Excluir</button>`:''}<button class="btn" type="button" data-action="cancelEditor">Cancelar</button></div></form></div>`;document.getElementById('issueForm').onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(e.target));if(!data.titulo.trim()){alert('Descreva a pendência');return}if(id)Object.assign(a,data);else{Object.assign(a,data);r.issues.push(a)}change();render()}}
+function suggestIssues(){const r=cur();let n=0;groups.forEach(g=>g.items.forEach(([id,title])=>{if(r.checks[id]?.status==='NC'&&!r.issues.some(a=>a.evidencia.includes(id))){r.issues.push({id:'PE-'+String(r.issues.length+1).padStart(2,'0'),titulo:title,acao:r.checks[id]?.note||'Avaliar necessidade de correção e registrar serviço executado.',evidencia:id,prioridade:'P2 — Programada',status:'Pendente',responsavel:'',prazo:'',conclusao:''});n++}}));if(r.cftvObrigatorio==='Sim'&&r.cftvPresenca==='Não'&&!r.issues.some(a=>a.evidencia==='CFTV-AUSENCIA')){
+ r.issues.push({id:'PE-'+String(r.issues.length+1).padStart(2,'0'),titulo:'Ausência de câmeras em estação com CFTV requerido',acao:'Validar requisito e elaborar plano de adequação.',evidencia:'CFTV-AUSENCIA',prioridade:'P2 — Programada',status:'Pendente',responsavel:'',prazo:'',conclusao:''});n++;
+ }
+ if(r.cftvObrigatorio==='Sim'&&r.cftvPresenca==='Sim'&&['Não grava','Grava parcialmente'].includes(r.cftvGravacao)&&!r.issues.some(a=>a.evidencia==='CFTV-GRAVACAO')){
+ r.issues.push({id:'PE-'+String(r.issues.length+1).padStart(2,'0'),titulo:'Gravação CFTV não confirmada em operação integral',acao:'Solicitar diagnóstico autorizado da gravação e registrar correção.',evidencia:'CFTV-GRAVACAO',prioridade:'P2 — Programada',status:'Pendente',responsavel:'',prazo:'',conclusao:''});n++;
+ }
+  const ix=interData(r);if((ix.status==='NC'||ix.circuitos==='NC')&&!r.issues.some(a=>a.evidencia==='DOC-INTERLIGACOES')){r.issues.push({id:'PE-'+String(r.issues.length+1).padStart(2,'0'),titulo:'Planilha de Interligações DIO e Equipamentos desatualizada ou divergente',acao:'Conferir circuitos em campo, regularizar a planilha, identificar responsável e registrar a data da atualização antes das novas ativações.',evidencia:'DOC-INTERLIGACOES',prioridade:'P1 — Alta',status:'Pendente',responsavel:ix.tecnico||'',prazo:'',conclusao:''});n++}
+  change();render();alert(n?`${n} pendência(s) adicionada(s). Revise a prioridade e o plano de ação.`:'Nenhuma NC nova encontrada.')}
+// Fotos armazenadas em IndexedDB, separadamente dos campos de texto.
+let photoDbName='',photoDbPromise=null;
+function closePhotoDB(){const pending=photoDbPromise;photoDbName='';photoDbPromise=null;pending?.then(db=>{try{db.close()}catch(_){}}).catch(()=>{});}
+function openDB(){const name=window.VOANET_SYNC_CONFIG?.mode==='google'?googlePhotoDatabase():'voanet_fotos_2027';if(photoDbPromise&&photoDbName===name)return photoDbPromise;if(photoDbPromise)closePhotoDB();photoDbName=name;photoDbPromise=new Promise((ok,fail)=>{const q=indexedDB.open(name,1);q.onupgradeneeded=()=>q.result.createObjectStore('files',{keyPath:'id'});q.onsuccess=()=>{const db=q.result;db.onversionchange=()=>{db.close();if(photoDbName===name){photoDbName='';photoDbPromise=null;}};db.onclose=()=>{if(photoDbName===name){photoDbName='';photoDbPromise=null;}};ok(db);};q.onerror=()=>{if(photoDbName===name){photoDbName='';photoDbPromise=null;}fail(q.error);};});return photoDbPromise;}
+async function putPhoto(entry){const db=await openDB();await new Promise((ok,fail)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').put(entry);tx.oncomplete=ok;tx.onerror=()=>fail(tx.error)})}
+async function getPhoto(id){const db=await openDB();return await new Promise((ok,fail)=>{const q=db.transaction('files').objectStore('files').get(id);q.onsuccess=()=>ok(q.result);q.onerror=()=>fail(q.error)})}
+async function removePhoto(id){const db=await openDB();await new Promise((ok,fail)=>{const tx=db.transaction('files','readwrite');tx.objectStore('files').delete(id);tx.oncomplete=ok;tx.onerror=()=>fail(tx.error)});photosCache.delete(id)}
+async function fileToDataUrl(blob){return new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=fail;r.readAsDataURL(blob)})}
+async function refreshPhotos(){const target=document.getElementById('photoListing');if(!target)return;const r=cur();if(!r.photos.length){target.innerHTML='<div class="empty"><strong>Ainda não há fotos</strong>Adicione imagens gerais e etiquetas legíveis.</div>';return}target.innerHTML=r.photos.map(p=>`<div class="photo-card"><img id="img-${p.id}" alt="${esc(p.name)}" loading="lazy" decoding="async"><div class="photo-body"><strong>${esc(p.name)}</strong>${p.target?`<p class="muted small">Item: ${esc(photoTitle(r,p))}</p>`:""}<select data-photo-cat="${p.id}" style="width:100%;margin:5px 0;padding:6px;border:1px solid #e1e6ed;border-radius:6px">${['Geral','Energia','Retificador','Baterias','Climatização','Telecom','Infraestrutura','Torre','CFTV / Câmeras','Segurança','Etiqueta','Antes','Depois'].map(v=>`<option ${p.category===v?'selected':''}>${v}</option>`).join('')}</select><input data-photo-caption="${p.id}" placeholder="Legenda / evidência" value="${esc(p.caption)}">${button('removePhoto:'+p.id,'Excluir foto','danger tiny')}</div></div>`).join('');await Promise.all(r.photos.map(async p=>{try{const file=await getPhoto(p.id);if(cur()?.id!==r.id||view!=='fotos')return;const img=document.getElementById('img-'+p.id);if(file?.blob&&img){const url=URL.createObjectURL(file.blob);img.onload=img.onerror=()=>URL.revokeObjectURL(url);img.src=url;}}catch(e){console.error(e)}}))}
+function download(content,name,mime){const blob=content instanceof Blob?content:new Blob([content],{type:mime});const a=document.createElement('a');const url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),20000)}
+async function portableRecord(r){const session=isGoogleMode()?googleSession:null;const copy=JSON.parse(JSON.stringify(r));copy.photoFiles=[];for(const p of r.photos){if(session!==null&&session!==googleSession)throw Error('Sessão alterada durante o processamento.');const file=await getPhoto(p.id);if(session!==null&&session!==googleSession)throw Error('Sessão alterada durante o processamento.');if(file?.blob)copy.photoFiles.push({id:p.id,data:await fileToDataUrl(file.blob)})}return copy}
+async function backup(){if(isBusy)return;isBusy=true;try{const r=cur();const data={format:'voanet-inspecao-2027',version:1,exported:new Date().toISOString(),record:await portableRecord(r)};download(JSON.stringify(data),`VOANET_${issueId(r)}_${r.data||'inspecao'}.json`,'application/json')}finally{isBusy=false}}
+async function importBackup(file){try{const raw=JSON.parse(await file.text());if(raw.format!=='voanet-inspecao-2027'||!raw.record?.id)throw Error('Formato de arquivo não reconhecido.');let record=raw.record;const images=record.photoFiles||[];delete record.photoFiles;if(records.some(r=>r.id===record.id)){if(!confirm('Esta inspeção já existe neste dispositivo. Importar como nova cópia?'))return;record.id=blank().id}for(const p of images){const blob=await(await fetch(p.data)).blob();await putPhoto({id:p.id,blob})}records.push(record);saveAll();activeId=record.id;view='dados';render();alert('Inspeção importada com sucesso.')}catch(e){console.error(e);alert('Falha ao importar backup: '+e.message)}}
+function renderReportMap(r){const a=Number(String(r.latitude||'').replace(',','.')),b=Number(String(r.longitude||'').replace(',','.'));return String(r.latitude||'').trim()&&String(r.longitude||'').trim()&&Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a)<=90&&Math.abs(b)<=180?`<p><a href="https://www.google.com/maps?q=${a},${b}">Localização no mapa: ${a}, ${b}</a></p>`:''}
+function reportUnits(r){ensureUnits(r);return Object.entries(unitDefinitions).map(([k,def])=>`<section><h2>${esc(def.title)}</h2>${r.equipamentos[k].map((u,i)=>`<h3>${esc(def.unit)} ${i+1}</h3><table>${def.fields.map(([field,label])=>`<tr><th>${esc(label)}</th><td>${esc(u[field]||'—')}</td></tr>`).join('')}</table>${k==='bancos'?(u.baterias||[]).map((b,j)=>`<p><b>Bateria ${j+1}:</b> ${esc(b.identificacao||'')} ${esc(b.modelo||'')} • Série ${esc(b.serie||'—')} • ${esc(b.tensao||'—')} V • ${esc(b.observacao||'')}</p>`).join(''):''}`).join('')||'<p>Nenhum equipamento registrado.</p>'}</section>`).join('')}
+function photoTitle(r,p){
+ const t=p.target||'';
+ if(t.startsWith('inv13:')){const a=t.split(':');inv13(r);if(a[1]==='tx'){const x=r.invTransceivers.find(v=>v.id===a[2]);return 'Transceiver '+(x?.tipo||'')+' / '+(x?.porta||'sem porta')};if(a[1]==='bank'){return 'Banco de baterias '+(r.invBatteryBanks.find(v=>v.id===a[2])?.identificacao||'')};if(a[1]==='bat'){const b=r.invBatteryBanks.flatMap(v=>v.baterias).find(v=>v.id===a[2]);return 'Bateria '+(b?.identificacao||'')}}
+ if(t.startsWith('check:')){const id=t.slice(6);for(const g of groups){const item=g.items.find(([code])=>code===id);if(item)return g.title+' / '+id+' — '+item[1]}}
+ if(t.startsWith('bateria:')){ensureUnits(r);for(let i=0;i<r.equipamentos.bancos.length;i++){const b=r.equipamentos.bancos[i].baterias||[];const j=b.findIndex(x=>x.id===t.slice(8));if(j>=0)return 'Banco '+(i+1)+' / Bateria '+(j+1)+(b[j].identificacao?' — '+b[j].identificacao:'')}}
+ if(t.startsWith('unidade:')){ensureUnits(r);for(const [kind,def] of Object.entries(unitDefinitions)){const i=r.equipamentos[kind].findIndex(x=>x.id===t.slice(8));if(i>=0){const u=r.equipamentos[kind][i];return def.unit+' '+(i+1)+(u.identificacao?' — '+u.identificacao:'')}}}
+  if(t==='interligacoes:planilha')return 'Planilha de Interligações DIO e Equipamentos';return t?'Item '+t:'Fotografias gerais da estação';
+}
+function photoSection(r,p){const t=p.target||'';if(t.startsWith('inv13:'))return 'Inventário de ativos — Transceivers e baterias';if(t==='interligacoes:planilha')return 'Documentação / Planilha de Interligações';if(t.startsWith('check:')){for(const g of groups)if(g.items.some(([id])=>t==='check:'+id))return g.title}
+ if(t.startsWith('bateria:'))return 'Bancos de baterias / baterias';if(t.startsWith('unidade:')){ensureUnits(r);for(const [k,def] of Object.entries(unitDefinitions))if(r.equipamentos[k].some(u=>t==='unidade:'+u.id))return def.title}
+ return p.category&&p.category!=='Item vinculado'?p.category:'Fotos gerais';
+}
+function photoStatus(r,p){const id=(p.target||'').startsWith('check:')?p.target.slice(6):'';return id?labels[r.checks[id]?.status||'NV']:''}
+function reportStyle(){return `*{box-sizing:border-box}body{font:13px/1.5 Arial,sans-serif;color:#26313e;max-width:880px;margin:28px auto;padding:0 16px}header{border-bottom:3px solid #e5001c;padding-bottom:12px;display:flex;align-items:center;justify-content:space-between}header img{width:185px}h1{font-size:24px;color:#c90018}h2{font-size:17px;color:#bd0018;border-bottom:1px solid #e7e7ea;padding:8px 0}h3{font-size:13px}table{width:100%;border-collapse:collapse;margin:10px 0 20px;font-size:12px}th{background:#f4f5f8;text-align:left}td,th{border:1px solid #dfe3e8;padding:6px 8px;vertical-align:top}p{margin:6px 0}section{break-inside:auto;margin:14px 0 28px}.photo-section{break-before:auto}.photo-section h3{background:#f4f5f8;padding:8px;border-left:3px solid #e5001c}.photo-meta{font-size:11px;color:#56616c}.photo-number{color:#bd0018;font-weight:700}.photo-blank{padding:12px;background:#fff4dd;border:1px solid #efd7a1}.photos{display:grid;grid-template-columns:1fr 1fr;gap:14px}.photos figure{border:1px solid #dde2e8;padding:8px;margin:0;break-inside:avoid;page-break-inside:avoid}.photos figcaption{overflow-wrap:anywhere}.photos img{width:100%;max-height:340px;object-fit:contain}.photos figcaption{font-size:11px}.muted{color:#666}.pill{font-weight:bold;color:#ae0018}.warning{background:#fff4dd;padding:10px}.print{background:#e5001c;color:white;border:0;padding:10px 18px;border-radius:6px;cursor:pointer}@media print{body{margin:0;max-width:none;padding:0}.print{display:none}@page{size:A4;margin:15mm 12mm}}`}
+async function makeReport(){const r=cur();const logo=await getReportLogo();let photoHtml='';const categories=new Map();let missing=0;let numbered=0;
+ for(const p of r.photos){try{const file=await getPhoto(p.id);if(!file?.blob){missing++;continue}const data=await fileToDataUrl(file.blob);const category=photoSection(r,p);if(!categories.has(category))categories.set(category,[]);numbered++;
+ const caption=`<figure><img src="${data}" alt="Evidência ${numbered}"><figcaption><span class="photo-number">Foto ${String(numbered).padStart(2,'0')}</span> · <b>${esc(photoTitle(r,p))}</b><div>${esc(p.caption||p.name||'Sem descrição')}</div><div class="photo-meta">${photoStatus(r,p)?'Situação: '+esc(photoStatus(r,p))+' · ':''}Registro: ${esc(p.created?new Date(p.created).toLocaleString('pt-BR'):'data não informada')}</div></figcaption></figure>`;
+ categories.get(category).push(caption);
+ }catch(e){missing++;console.error('Foto indisponível',p.id,e)}}
+ for(const [category,cards] of categories)photoHtml+=`<div class="photo-section"><h3>${esc(category)} — ${cards.length} foto(s)</h3><div class="photos">${cards.join('')}</div></div>`;
+ if(missing)photoHtml+=`<p class="photo-blank"><b>Atenção:</b> ${missing} fotografia(s) referenciada(s) não foram encontradas neste dispositivo e não puderam ser incluídas.</p>`;
+ const inter=interData(r);const interDate=inter.dataUltima?fmt(inter.dataUltima):'Sem data de atualização registrada';const interTable=`<section><h2>Planilha de Interligações DIO e Equipamentos</h2><table><tbody><tr><th>Situação da planilha</th><td>${esc(labels[inter.status||'NV'])}</td></tr><tr><th>Conferência de circuitos</th><td>${esc(labels[inter.circuitos||'NV'])}</td></tr><tr><th>Referência da planilha</th><td>${esc(inter.referencia||'Não informada')}</td></tr><tr><th>Registro anterior existente?</th><td>${esc(inter.registroAnterior||'Não verificado')}</td></tr><tr><th>Última atualização</th><td>${esc(interDate)}</td></tr><tr><th>Responsável pela atualização</th><td>${esc(inter.tecnico||'Não informado')}</td></tr><tr><th>Conferência realizada em</th><td>${esc(inter.dataConferencia?fmt(inter.dataConferencia):'Não informada')}</td></tr><tr><th>Atualizada durante inspeção</th><td>${esc(inter.atualizadaNaInspecao||'Não informado')}</td></tr><tr><th>Situação atual / observações</th><td>${txt(inter.observacoes||'—')}</td></tr><tr><th>Fotos vinculadas</th><td>${r.photos.filter(p=>p.target==='interligacoes:planilha').length}</td></tr></tbody></table><p class="warning"><b>Controle de atualização:</b> ${inter.status==='C'&&inter.circuitos==='C'&&inter.tecnico&&inter.dataUltima?'Planilha e circuitos declarados conformes; validar aceite conforme procedimento interno.':'Conferência documental não concluída ou sem comprovação suficiente; verificar antes de novas ativações.'}</p></section>`;
+  const scheduleReport=`<section><h2>Programação da próxima inspeção</h2><table><tbody><tr><th>Periodicidade</th><td>${esc(r.schedulePeriod?r.schedulePeriod+' dias':'Não programada')}</td></tr><tr><th>Data-base da finalização</th><td>${esc(r.scheduleBaseDate?fmt(r.scheduleBaseDate):'Ainda não finalizada')}</td></tr><tr><th>Próxima inspeção</th><td>${esc(r.scheduleDueDate?fmt(r.scheduleDueDate):'Não programada')}</td></tr><tr><th>Situação do prazo na data do relatório</th><td>${esc(scheduleState(r).label)}</td></tr><tr><th>Observações do cronograma</th><td>${txt(r.scheduleNotes||'—')}</td></tr></tbody></table></section>`;
+  const groupsHtml=groups.map(g=>`<section><h2>${esc(g.title)}</h2><table><thead><tr><th>ID</th><th>Item de inspeção</th><th>Situação</th><th>Observação / evidência</th></tr></thead><tbody>${g.items.map(([id,title])=>`<tr><td>${id}</td><td>${esc(title)}</td><td>${labels[r.checks[id]?.status||'NV']}</td><td>${txt(r.checks[id]?.note||'')}${r.photos.filter(p=>p.target==='check:'+id).length?'<br><b>Fotos vinculadas: '+r.photos.filter(p=>p.target==='check:'+id).length+'</b>':''}</td></tr>`).join('')}</tbody></table></section>`).join('');const tableData=rows=>`<table><tbody>${rows.map(([key,label])=>`<tr><th style="width:36%">${esc(label)}</th><td>${txt(r[key]||'—')}</td></tr>`).join('')}</tbody></table>`;return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>VOANET - Inspeção ${esc(r.nome)}</title><style>${reportStyle()}</style></head><body><header><img src="${logo}"><div style="text-align:right"><b>INFRAESTRUTURA O&M</b><br><span class="muted">Relatório de Inspeção - Infraestrutura</span></div></header><h1>Estação ${esc(r.nome||'não identificada')}</h1><p class="muted">Código do registro: ${esc(r.id)} · Emissão: ${new Date().toLocaleString('pt-BR')}</p><p class="warning">As informações declaradas são de responsabilidade da equipe executora. “Não verificado” não implica conformidade.</p><section><h2>01. Identificação e caracterização</h2>${tableData(fields.slice(0,fields.findIndex(x=>x[0]==='classificacao')))}${renderReportMap(r)}<p><b>Origem do inventário:</b> ${esc(r.inventorySource?`${r.inventorySource.station} (${fmt(r.inventorySource.date)}) — cópia local`:'Cadastro preenchido nesta inspeção')}</p></section><section><h2>02. Indicadores e diagnóstico</h2><p><b>Itens avaliados:</b> ${completed(r)}/${totalChecks()} · <b>Não conformidades:</b> ${ncCount(r)} · <b>Criticidade:</b> ${esc(r.classificacao)}</p>${tableData(fields.slice(fields.findIndex(x=>x[0]==='classificacao')))}</section>${groupsHtml}${interTable}${scheduleReport}${reportUnits(r)}<section><h2>Estrutura de torre — caracterização</h2>${tableData([['torrePresenca','Possui torre?'],['torreTipo','Tipo de estrutura'],['torreAltura','Altura informada (m)'],['torreLaudo','Último laudo/inspeção'],['torreObs','Observações']])}</section><section><h2>Monitoramento por câmeras (CFTV)</h2>${tableData([['cftvPresenca','Possui câmeras?'],['cftvObrigatorio','CFTV é obrigatório?'],['cftvQtd','Quantidade de câmeras'],['cftvEstado','Estado da imagem'],['cftvGravacao','Status da gravação'],['cftvUltimoTeste','Data do teste'],['cftvObs','Observações']])}</section><section><h2>03. Leituras e registros operacionais</h2><table>${readings.map(([k,l])=>`<tr><th style="width:50%">${esc(l)}</th><td>${esc(r.readings[k]||'Não registrado')}</td></tr>`).join('')}</table></section><section><h2>04. Inventário dos equipamentos</h2><p><b>Conferência do inventário:</b> ${inv22Groups.map(([k,l])=>`${esc(l)}: ${esc(({mantido:"Sem alterações",alterado:"Atualizado",nao_conferido:"Não conferido",fora_escopo:"Fora do escopo da vistoria",pendente:"Pendente"})[review22(r,k)])}`).join(" · ")}</p><table><thead><tr><th>Tipo</th><th>Fabricante / modelo</th><th>Qtd.</th><th>Patrimônio / série</th><th>Localização</th><th>Identificação</th></tr></thead><tbody>${r.inventory.map(a=>`<tr><td>${esc(a.tipo)}</td><td>${esc(a.marca)} / ${esc(a.modelo)}</td><td>${esc(a.quantidade)}</td><td>${esc(a.patrimonio)} / ${esc(a.serial)}</td><td>${esc(a.local)}</td><td>${esc(a.confirmacao)}</td></tr>`).join('')||'<tr><td colspan="6">Não cadastrado</td></tr>'}</tbody></table></section>${inv13Report(r)}<section><h2>Conferência individual das baterias</h2>${(r.invBatteryBanks||[]).flatMap(b=>b.baterias||[]).map(b=>`<p>${esc(b.identificacao||b.serie||"Bateria")}: ${esc(({mantida:"Mantida",substituida:"Substituída — cadastro requer atualização",nao_conferida:"Não conferida",pendente:"Pendente"})[batteryReview22(r,b)])}</p>`).join("")||"<p>Não cadastrado.</p>"}</section><section><h2>05. Plano de ação</h2><table><thead><tr><th>Ref.</th><th>Pendência / ação</th><th>Prioridade</th><th>Responsável / prazo</th><th>Status</th></tr></thead><tbody>${r.issues.map(a=>`<tr><td>${esc(a.id)}</td><td><b>${esc(a.titulo)}</b><br>${txt(a.acao)}<br><small>Ref.: ${esc(a.evidencia)}</small></td><td>${esc(a.prioridade)}</td><td>${esc(a.responsavel)}<br>${esc(a.prazo)}</td><td>${esc(a.status)}</td></tr>`).join('')||'<tr><td colspan="5">Sem pendências registradas</td></tr>'}</tbody></table></section><section><h2>06. Registro fotográfico organizado (${numbered} de ${r.photos.length})</h2><p class="muted">Evidências organizadas por sistema, equipamento e item inspecionado. As imagens são numeradas e acompanhadas de identificação, legenda e situação quando disponível.</p>${photoHtml||'<p>Sem fotografias vinculadas.</p>'}</section><hr><p><b>Técnico 01:</b> ${esc(r.inspetor||'Não informado')} &nbsp;&nbsp; <b>Técnico 02:</b> ${esc(r.inspetorAux||'Não informado')} &nbsp;&nbsp; <b>Equipe:</b> ${esc(r.equipe||'O&M')}</p><p class="muted">Documento gerado pelo aplicativo VOANET O&M. Validar antes de encaminhar à Diretoria.</p><button class="print" onclick="window.print()">Imprimir / Salvar em PDF</button></body></html>`}
+async function report(open){if(isBusy)return;isBusy=true;let tab=null;if(open)tab=window.open('','_blank');try{const r=cur();const html=await makeReport();if(open&&tab){tab.document.open();tab.document.write(html);tab.document.close()}else download(html,`VOANET_Relatorio_${issueId(r)}_${r.data||'vistoria'}.html`,'text/html;charset=utf-8')}catch(e){console.error(e);if(tab)tab.close();alert('Não foi possível gerar o relatório.')}finally{isBusy=false}}
+function handleAction(s){
+if(s==='homeFttx')return openFttx();
+if(s==='homeStations'){document.getElementById('estacoes')?.scrollIntoView({behavior:'smooth',block:'start'});return}
+if(s==='homeReceived'&&isGoogleMode())return openGoogleCentral('history');
+if(s==='homeSchedule'){if(isGoogleMode())return openGoogleCentral('schedule');dashboardFilter='alerta';return navigate('dashboard')}
+if(s==='homeAssets'){
+ navigate('assets');
+ if(isGoogleMode()&&googleUser?.role==='GESTAO'){googleRefreshCentral();googleRefreshBatteries();}
+ return;
+}
+if(s.startsWith('openInventory:')){
+ const id=s.slice('openInventory:'.length);
+ if(records.some(record=>record.id===id)){activeId=id;return navigate('inventario')}
+ return;
+}
+if(s==='homeIssues'&&isGoogleMode()&&googleUser?.role==='GESTAO')return openGoogleCentral('plans');
+if(s==='homeIssues'||s==='homeReports'){document.getElementById('estacoes')?.scrollIntoView({behavior:'smooth',block:'start'});alert('Abra uma inspeção da lista para consultar '+(s==='homeIssues'?'o plano de ação.':'o relatório com fotos.'));return}
+if(s==='homePending'){document.getElementById('sync-section')?.scrollIntoView({behavior:'smooth'});alert('Confira a seção de sincronização nesta página. A confirmação de envio exige servidor corporativo configurado.');return}
+if(s==='homeAccess'){alert('O cadastro de identidades, papéis e permissões será realizado pelo TI no Microsoft Entra ID e pela API corporativa. Esta tela é apenas uma demonstração.');return}
+if(s==='reuseInventory22')return reuseInventory22();if(s==='captureGps')return captureGps();if(s==='inv13-add-tx'){const r=inv13(cur());r.invTransceivers.push({id:inv13Id('TX'),tipo:'SFP+',tipoAutomatico:true,velocidade:'',estado:'Instalado',equipamentoId:''});change();render();return}
+if(s.startsWith('openMeasuredBatteryBank:'))return openMeasuredBatteryBank(s.slice('openMeasuredBatteryBank:'.length));
+if(s==='inv13-add-bank'){const r=inv13(cur());r.invBatteryBanks.push({id:inv13Id('BK'),identificacao:'Banco '+String(r.invBatteryBanks.length+1).padStart(2,'0'),local:'',tensao:'48',topologia:'4 baterias em série',baterias:[]});change();render();return}
+if(s.startsWith('inv13-add-bat:')){const bank=inv13(cur()).invBatteryBanks.find(b=>b.id===s.slice(14));if(bank){bank.baterias.push({id:inv13Id('BT'),identificacao:'Bateria '+String(bank.baterias.length+1).padStart(2,'0'),vidaAnos:'4',alertaDias:'90',estado:'Não verificado',tecnologia:'Chumbo-ácido'});change();render()}return}
+if(s.startsWith('inv13-del-tx:')){const r=inv13(cur());if(confirm('Remover transceiver do inventário?')){r.invTransceivers=r.invTransceivers.filter(t=>t.id!==s.slice(13));change();render()}return}
+if(s.startsWith('inv13-del-bank:')){const r=inv13(cur());if(confirm('Remover banco e todas as baterias nele cadastradas?')){r.invBatteryBanks=r.invBatteryBanks.filter(b=>b.id!==s.slice(15));change();render()}return}
+if(s.startsWith('inv13-del-bat:')){const [bankId,batId]=s.slice(14).split(':');const bank=inv13(cur()).invBatteryBanks.find(b=>b.id===bankId);if(bank&&confirm('Remover bateria deste banco?')){bank.baterias=bank.baterias.filter(b=>b.id!==batId);change();render()}return}
+if(s==='loginMS')return internalLogin();if(s==='logoutMS')return internalLogout();if(s.startsWith('chooseMS:'))return internalChoose(Number(s.split(':')[1]));if(s==='new')return addRecord();if(s==='dashboard')return navigate('dashboard');if(s.startsWith('dashFilter:')){dashboardFilter=s.slice(11);render();return}if(s==='finalize')return finalizarEEnviar();if(s==='retrySync')return enviarPendentes();if(s==='loadDashboard')return carregarPainel();if(s==='logoutSync')return sairSync();if(s==='home')return navigate('home');if(s.startsWith('open:')){activeId=s.slice(5);view='dados';render();window.scrollTo(0,0);return}if(s.startsWith('delete:')){const id=s.slice(7);if(confirm('Excluir esta inspeção deste dispositivo? Esta ação não pode ser desfeita.')){const r=records.find(x=>x.id===id);records=records.filter(x=>x.id!==id);saveAll();if(r)r.photos.forEach(p=>removePhoto(p.id).catch(console.error));navigate('home')}return}if(s==='save'){change();alert('Inspeção salva neste dispositivo.');return}if(s==='prev'||s==='next'){const at=nav.findIndex(z=>z[0]===view);navigate(nav[Math.max(0,Math.min(nav.length-1,at+(s==='next'?1:-1)))][0]);return}if(s.startsWith('addUnit:')){const k=s.split(':')[1],r=cur();ensureUnits(r);if(!unitDefinitions[k])return;r.equipamentos[k].push({id:'EQ-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6),...(k==='bancos'?{baterias:[]}:{}),...(k==='retificadoras'?{fabricante:'Delta'}:{})});change();render();return}if(s.startsWith('removeUnit:')){const [,k,id]=s.split(':'),r=cur();if(!confirm('Remover este equipamento do cadastro? As fotos vinculadas continuarão na galeria até serem excluídas.'))return;ensureUnits(r);r.equipamentos[k]=r.equipamentos[k].filter(x=>x.id!==id);change();render();return}if(s.startsWith('addBattery:')){const id=s.slice('addBattery:'.length),r=cur();ensureUnits(r);const u=r.equipamentos.bancos.find(x=>x.id===id);if(!u)return;u.baterias||=[];u.baterias.push({id:'BT-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,6)});change();render();return}if(s.startsWith('removeBattery:')){const [,id,bid]=s.split(':'),r=cur();ensureUnits(r);const u=r.equipamentos.bancos.find(x=>x.id===id);if(!u)return;u.baterias=(u.baterias||[]).filter(x=>x.id!==bid);change();render();return}if(s==='addAsset')return openAsset();if(s.startsWith('editAsset:'))return openAsset(s.slice(10));if(s.startsWith('deleteAsset:')){if(confirm('Excluir este ativo?')){cur().inventory=cur().inventory.filter(a=>a.id!==s.slice(12));change();render()}return}if(s==='addIssue')return openIssue();if(s.startsWith('editIssue:'))return openIssue(s.slice(10));if(s.startsWith('deleteIssue:')){if(confirm('Excluir esta pendência?')){cur().issues=cur().issues.filter(a=>a.id!==s.slice(12));change();render()}return}if(s==='suggestIssues')return suggestIssues();if(s==='cancelEditor')return render();if(s.startsWith('removePhoto:')){const id=s.slice(12);if(confirm('Remover esta fotografia da inspeção?')){cur().photos=cur().photos.filter(p=>p.id!==id);change();removePhoto(id).then(refreshPhotos)}return}if(s==='report')return report(false);if(s==='print')return report(true);if(s==='backup')return backup();if(s==='import'){document.getElementById('importFile').click();return}}
+document.addEventListener('click',e=>{const nav=e.target.closest('[data-nav]');if(nav){navigate(nav.dataset.nav);return}const act=e.target.closest('[data-action]');if(act){handleAction(act.dataset.action);return}});
+document.addEventListener('input',e=>{const t=e.target,r=cur();if(t.dataset.scheduleNotes!==undefined&&r){r.scheduleNotes=t.value;change();return}if(!r)return;
+if(t.dataset.inv13Group){const inv=inv13(r),id=t.dataset.inv13Id,field=t.dataset.inv13Field;let obj=t.dataset.inv13Group==='tx'?inv.invTransceivers.find(x=>x.id===id):t.dataset.inv13Group==='bank'?inv.invBatteryBanks.find(x=>x.id===id):inv.invBatteryBanks.flatMap(x=>x.baterias).find(x=>x.id===id);if(obj){obj[field]=t.value;change()}return}
+if(t.dataset.inter){interData(r)[t.dataset.inter]=t.value;change();return}if(t.dataset.field){r[t.dataset.field]=t.value;change();if(['latitude','longitude'].includes(t.dataset.field)){const a=document.activeElement;if(a&&a.dataset.field===t.dataset.field){/* Atualizar link ao sair do campo */}}if(t.dataset.field==='nome')document.title=(t.value||'Estação')+' | VOANET';return}if(t.dataset.unit){ensureUnits(r);const a=r.equipamentos[t.dataset.unit]?.[Number(t.dataset.unitIndex)];if(a){a[t.dataset.unitField]=t.value;change()}return}if(t.dataset.battery){ensureUnits(r);const b=r.equipamentos.bancos.flatMap(x=>x.baterias||[]).find(x=>x.id===t.dataset.batteryId);if(b){b[t.dataset.batteryField]=t.value;change()}return}if(t.dataset.reading){r.readings[t.dataset.reading]=t.value;change();return}if(t.dataset.checkNote){r.checks[t.dataset.checkNote] ||= {status:'NV',note:''};r.checks[t.dataset.checkNote].note=t.value;t.classList.toggle('nc-note-required',r.checks[t.dataset.checkNote].status==='NC'&&!t.value.trim());change();return}if(t.dataset.photoCaption){const p=r.photos.find(x=>x.id===t.dataset.photoCaption);if(p){p.caption=t.value;change()}return}});
+document.addEventListener('change',e=>{const t=e.target,r=cur();if(t.dataset.inventoryReview&&r){r.inventoryReview ||= {};r.inventoryReview[t.dataset.inventoryReview]=t.value;change();if(t.dataset.inventoryReview==='climatizadores')render();return}if(t.dataset.batteryReview&&r){r.batteryReview ||= {};r.batteryReview[t.dataset.batteryReview]=t.value;change();render();return}if(t.matches('[data-role-preview]')){rolePreview=t.value;render();return}if(t.dataset.inv13Group&&r){const inv=inv13(r),id=t.dataset.inv13Id,field=t.dataset.inv13Field;let obj=t.dataset.inv13Group==='tx'?inv.invTransceivers.find(x=>x.id===id):t.dataset.inv13Group==='bank'?inv.invBatteryBanks.find(x=>x.id===id):inv.invBatteryBanks.flatMap(x=>x.baterias).find(x=>x.id===id);if(obj){obj[field]=t.value;change();if(t.tagName==='SELECT')render();else if(t.dataset.inv13Group!=='tx')updateBatteryInventoryField(r,obj,t.dataset.inv13Group,field)}return}if(t.dataset.schedulePeriod!==undefined&&r){r.schedulePeriod=t.value;r.scheduleDueDate=deriveSchedule(r);change();render();return}if(t.dataset.inter&&r){interData(r)[t.dataset.inter]=t.value;change();render();return}if(t.dataset.check&&r){r.checks[t.dataset.check] ||= {status:'NV',note:''};r.checks[t.dataset.check].status=t.value;change();t.classList.toggle('nc',t.value==='NC');const note=t.closest('.checkrow')?.querySelector('[data-check-note]');if(note){note.placeholder=t.value==='NC'?'Descreva a não conformidade (obrigatório para NC)':'Observação, evidência, foto ou OS (opcional)';note.classList.toggle('nc-note-required',t.value==='NC'&&!note.value.trim());}return}if(['ocupacao','acesso','classificacao'].includes(t.dataset.field)&&r){r[t.dataset.field]=t.value;change();render();return}if(t.dataset.field==='torrePresenca'&&r){
+   const tower=groups.find(g=>g.key==='torre');
+   for(const [id] of tower.items){
+     const current=r.checks[id]||{status:'NV',note:''};
+     if(t.value==='Não'){current.status='NA';current.note='Base sem torre — não se aplica.'}
+     else if(current.status==='NA'&&current.note==='Base sem torre — não se aplica.'){current.status='NV';current.note=''}
+     r.checks[id]=current;
+   }
+   change();render();return;
+ }
+ if(t.dataset.field==='cftvPresenca'&&r){
+   if(t.value==='Não'){
+      for(const k of ['cftvEstado','cftvGravacao'])if(['','Não verificado','Operacional','Parcial','Sem imagem','Gravação confirmada','Não grava','Grava parcialmente'].includes(r[k]||''))r[k]='Não se aplica';
+   } else {
+      for(const k of ['cftvEstado','cftvGravacao'])if(r[k]==='Não se aplica')r[k]='Não verificado';
+   }
+   change();render();return;
+ }
+ if(t.dataset.photoCat&&r){const p=r.photos.find(x=>x.id===t.dataset.photoCat);if(p){p.category=t.value;change()}return}if(t.dataset.photoTarget&&t.files?.length)return addPhotos([...t.files],t.dataset.photoTarget);if(t.id==='photoInput'||t.id==='photoCamera')return addPhotos([...t.files]);if(t.id==='importFile'&&t.files?.length){importBackup(t.files[0]);return}});
+document.addEventListener('focusout',e=>{if(['latitude','longitude'].includes(e.target?.dataset?.field)){const r=cur(),node=document.getElementById('gps-map-link');if(r&&node)node.outerHTML=renderMapLink(r);}});
+
+// Integração opcional. Requer autenticação, schema SQL e bucket privados no servidor.
+let sb=null, syncUser=null, syncOrg=null, syncMembers=[], syncBusy=false, dashboardData=[];
+const cfg=window.VOANET_SYNC_CONFIG||{};
+const isInternalMode=()=>cfg.mode==='interno';
+const internalConfigured=()=>Boolean(window.VOANET_ENTRA?.configured());
+const syncConfigured=()=>Boolean(cfg.supabaseUrl&&cfg.supabasePublishableKey&&sb);
+const stateLabel={pendente:'Pendente de envio',enviando:'Enviando dados e fotos',sincronizado:'Sincronizado com o servidor',processando:'Recebida — gerando PDF e atualizando ativos',erro:'Falha no envio — pendente',nao_iniciado:'Ainda não finalizada'};
+function syncStatusText(r){return stateLabel[r?.syncState]||stateLabel.nao_iniciado}
+
+// Integração Microsoft Entra ID + API INTERNA (contrato em documentacao/CONTRATO_API_MICROSOFT.md).
+// Este frontend não substitui validação de token e autorização no backend.
+let internalProfile=null;
+function internalSyncPanel(r){
+ const ready=internalConfigured();
+ const a=window.VOANET_ENTRA?.current();
+ const accounts=ready?window.VOANET_ENTRA.accounts():[];
+ const pending=records.filter(x=>x.finalizedAt&&x.syncState!=='sincronizado').length;
+ const user=a?`${esc(a.name||'Colaborador')} (${esc(a.username||'conta Microsoft')})`: 'Nenhuma conta selecionada';
+ const choices=accounts.length>1?`<div class="field"><label>Outras contas Microsoft encontradas neste navegador</label><div class="btnrow">${accounts.map((x,i)=>button('chooseMS:'+i,esc(x.username||x.name||'Conta '+(i+1)),'tiny')).join('')}</div></div>`:'';
+ const actions=ready?`${button('loginMS',a?'Trocar conta Microsoft':'Entrar com Microsoft','primary tiny')}${a?button('logoutMS','Sair','tiny'):''}${a&&internalProfile?button('retrySync','Enviar inspeções pendentes ('+pending+')','primary tiny'):''}${a&&internalProfile?button('loadDashboard','Consultar painel central','tiny'):''}`:'<span class="muted small">Login Microsoft ainda não habilitado. O TI precisa configurar o Entra ID, gerar o bundle MSAL e a API interna.</span>';
+ return `<div class="card"><h2>Conta corporativa Microsoft — VOANET</h2><p class="muted small">${ready?'Acesso preparado para identidade corporativa. O servidor define as permissões.':'Modo interno selecionado, aguardando configuração e homologação do TI.'}</p><p class="muted small">Usuário: ${user} ${internalProfile? '· Perfil autorizado: '+esc(internalProfile.role||'consultar TI'):'· Sem autorização validada no servidor'}</p><div class="btnrow">${actions}</div>${choices}<p class="muted small">Inspeções pendentes no dispositivo: ${pending}. Usar contas diferentes não unifica automaticamente perfis, permissões ou histórico. Nenhuma senha é digitada neste aplicativo.</p></div>`;
+}
+async function initInternal(){
+ try{if(!internalConfigured()){render();return}await window.VOANET_ENTRA.initialize();await internalLoadProfile();render()}
+ catch(e){console.warn('Microsoft/Entra ainda não configurado:',e);render()}
+}
+async function internalLoadProfile(){
+ internalProfile=null;
+ if(!window.VOANET_ENTRA.current())return;
+ try{const response=await internalFetch('/api/v1/me',{method:'GET'});if(!response?.active)throw Error('Usuário sem autorização para este aplicativo.');internalProfile=response;syncUser={id:window.VOANET_ENTRA.current().localAccountId,email:window.VOANET_ENTRA.current().username};syncOrg={id:'InfraTools',name:'InfraTools',role:response.role};}
+ catch(e){console.warn('O servidor ainda não confirmou o vínculo:',e);syncUser=null;syncOrg=null;internalProfile=null}
+}
+async function internalLogin(){try{await window.VOANET_ENTRA.login()}catch(e){alert(e.message||'Falha no login Microsoft.')}}
+async function internalChoose(index){try{window.VOANET_ENTRA.select(index);await internalLoadProfile();render()}catch(e){alert(e.message)}}
+async function internalLogout(){if(!internalConfigured())return;await window.VOANET_ENTRA.logout()}
+async function internalFetch(path,options={}){
+ if(!internalConfigured())throw Error('API e Microsoft Entra ID não configurados.');
+ const base=cfg.apiBaseUrl.replace(/\/$/,'');
+ if(!base.startsWith('https://')&&!base.startsWith('http://localhost:'))throw Error('A API deve ser HTTPS.');
+ const token=await window.VOANET_ENTRA.token();
+ const h=new Headers(options.headers||{});h.set('Authorization','Bearer '+token);
+ const response=await fetch(base+path,{...options,headers:h,cache:'no-store'});
+ if(!response.ok){if(response.status===401||response.status===403)throw Error('Acesso não autorizado. Contate o TI ou renove a sessão.');throw Error('Servidor retornou HTTP '+response.status)}
+ if(response.status===204)return {};
+ return await response.json();
+}
+async function internalSendOne(r){
+ if(syncBusy||!internalProfile||!window.VOANET_ENTRA.current()||!r?.finalizedAt)return;
+ const oid=window.VOANET_ENTRA.current().localAccountId;
+ if(r.internalSentBy && r.internalSentBy!==oid){alert('Inspeção associada a outra conta Microsoft. Solicite avaliação da coordenação.');return}
+ syncBusy=true;r.syncState='enviando';saveAll();render();
+ try{
+   const photos=[];
+   for(const p of r.photos||[]){
+     const f=await getPhoto(p.id);if(!f?.blob)throw Error('Fotografia ausente no dispositivo: '+p.id);
+     const form=new FormData();form.append('file',f.blob,(p.name||p.id+'.jpg'));form.append('photoId',p.id);form.append('inspectionId',r.id);
+     const res=await internalFetch('/api/v1/inspections/'+encodeURIComponent(r.id)+'/photos',{method:'POST',body:form});
+     if(!res.storageKey||res.inspectionId!==r.id||res.photoId!==p.id)throw Error('Servidor não confirmou recebimento da fotografia '+p.id);
+     photos.push({...p,remotePath:res.storageKey});
+   }
+   const payload=JSON.parse(JSON.stringify(r));payload.photos=photos;delete payload.syncState;delete payload.syncedAt;delete payload.syncedOrg;
+   const res=await internalFetch('/api/v1/inspections/'+encodeURIComponent(r.id),{method:'PUT',headers:{'Content-Type':'application/json','Idempotency-Key':r.id},body:JSON.stringify({inspectionId:r.id,payload,photoCount:photos.length})});
+   if(!res||res.inspectionId!==r.id||res.status!=='received')throw Error('Servidor não confirmou recebimento da inspeção.');
+   r.syncState='sincronizado';r.syncedAt=new Date().toISOString();r.syncedOrg='InfraTools';r.internalSentBy=oid;saveAll();render();alert('Inspeção e evidências confirmadas pelo servidor.');
+ }catch(e){r.syncState='erro';saveAll();render();alert('Envio pendente: '+e.message)}finally{syncBusy=false}
+}
+async function internalSendPending(){
+ if(!internalProfile||!syncUser)return alert('Faça login e aguarde a autorização da API interna.');
+ if(!navigator.onLine)return alert('Sem conexão. Inspeções continuam neste dispositivo.');
+ const items=records.filter(x=>x.finalizedAt&&x.syncState!=='sincronizado');
+ if(!items.length)return alert('Não há inspeções pendentes neste dispositivo.');
+ for(const r of items)await internalSendOne(r);
+}
+async function internalLoadDashboard(){
+ if(!internalProfile)return alert('Acesso ainda não autorizado pelo servidor.');
+ try{const data=await internalFetch('/api/v1/inspections?limit=200');dashboardData=Array.isArray(data?.items)?data.items:[];render()}
+ catch(e){alert('Consulta indisponível: '+e.message)}
+}
+function syncPanel(r){
+ if(isGoogleMode())return googlePanel(r);
+ if(isInternalMode())return internalSyncPanel(r);
+ if(cfg.mode==='local')return `<div class="card"><h2>Acesso Microsoft corporativo (em preparação)</h2><p class="muted small">Modo local de homologação. O login Microsoft 365 e a sincronização com servidor interno somente serão ativados após configuração e aprovação pelo TI. Inspeções e fotos permanecem neste dispositivo. Exporte um backup JSON.</p><p class="muted small">${records.filter(x=>x.finalizedAt&&x.syncState!=='sincronizado').length} inspeções pendentes de sincronização.</p></div>`;
+ const eligible=syncConfigured();
+ const pending=records.filter(x=>x.finalizedAt&&x.syncState!=='sincronizado').length;
+ const latest= r ? `<p class="small muted">Inspeção atual: ${esc(syncStatusText(r))}</p>` : '';
+ const auth=syncUser?`<div class="btnrow"><span class="small muted">Conectado: ${esc(syncUser.email)} | Empresa: ${esc(syncOrg?.name||'não atribuída')}</span>${button('logoutSync','Sair','tiny')}${button('retrySync','Reenviar pendentes ('+pending+')','tiny primary')}${button('loadDashboard','Painel da gestão','tiny')}</div>`:
+ `<form id="syncLogin" class="grid" autocomplete="on"><div class="field"><label>E-mail corporativo</label><input type="email" name="email" placeholder="usuario@empresa.com.br" autocomplete="username" required></div><div class="field"><label>Senha</label><input type="password" name="password" autocomplete="current-password" required></div><button class="btn primary" type="submit" ${eligible?'':'disabled'}>Entrar no servidor</button></form>`;
+ const dash=dashboardData.length?`<div class="table-scroll"><table class="data-table"><thead><tr><th>Estação</th><th>Técnico 01</th><th>Finalizada</th><th>NC</th><th>Fotos</th></tr></thead><tbody>${dashboardData.map(row=>`<tr><td>${esc(row.station_name)}</td><td>${esc(row.technician)}</td><td>${esc(row.finished_at?.slice(0,10)||'')}</td><td>${esc(row.nc_count)}</td><td>${esc(row.photo_count)}</td></tr>`).join('')}</tbody></table></div>`:'';
+ return `<div class="card"><h2>Servidor corporativo e gestão</h2><p class="muted small">${eligible?'Conexão configurada. O envio requer login e vínculo com a empresa no banco de dados.':'Servidor ainda não configurado. O preenchimento local funciona normalmente.'}</p>${latest}${auth}${dash}<p class="muted small">Registros sincronizados: ${records.filter(x=>x.syncState==='sincronizado').length} · Aguardando envio: ${pending}</p></div>`;
+}
+async function iniciarSync(){
+ if(isGoogleMode())return;
+ if(isInternalMode())return initInternal();
+ try{
+  if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient)return;
+  sb=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+  const {data:{session}}=await sb.auth.getSession();syncUser=session?.user||null;
+  if(syncUser)await identificarEmpresa();
+  sb.auth.onAuthStateChange(async(_event,session)=>{syncUser=session?.user||null;syncOrg=null;if(syncUser)await identificarEmpresa();render();});
+  render();if(syncUser&&syncOrg&&navigator.onLine)enviarPendentes();
+ }catch(e){console.error('Falha inicializando servidor:',e)}
+}
+async function identificarEmpresa(){
+ if(!sb||!syncUser)return;
+ const {data,error}=await sb.from('memberships').select('organization_id,role,organizations(id,name)').eq('user_id',syncUser.id);
+ if(error){console.error(error);return}
+ syncMembers=data||[];
+ if(syncMembers.length===1){syncOrg={id:syncMembers[0].organization_id,name:syncMembers[0].organizations?.name,role:syncMembers[0].role};}
+ else if(syncMembers.length>1){const chosen=localStorage.getItem('voanet_org_id');const m=syncMembers.find(x=>x.organization_id===chosen)||syncMembers[0];syncOrg={id:m.organization_id,name:m.organizations?.name,role:m.role};localStorage.setItem('voanet_org_id',syncOrg.id)}
+}
+async function loginSync(form){
+ if(!syncConfigured()){alert('Configure o servidor e publique o aplicativo antes de realizar login.');return}
+ const f=new FormData(form);const {error}=await sb.auth.signInWithPassword({email:String(f.get('email')),password:String(f.get('password'))});
+ if(error){alert('Não foi possível entrar: '+error.message);return}
+ await identificarEmpresa();render();if(!syncOrg){alert('Login realizado, mas o TI ainda precisa vincular seu usuário a uma empresa.');return}enviarPendentes();
+}
+async function sairSync(){if(isGoogleMode()){googleLogout();return;}if(isInternalMode())return internalLogout();if(!sb)return;await sb.auth.signOut();syncUser=null;syncOrg=null;dashboardData=[];render()}
+async function finalizarEEnviar(){
+ if(isGoogleMode())return googleFinalize();
+ const r=cur();if(!r)return;
+ const check=inspectionValidation(r);if(check.errors.length){alert('Preencha os itens obrigatórios antes de finalizar:\n• '+check.errors.map(item=>item.message).join('\n• '));navigate(check.errors[0].step);return}if(![30,90,180].includes(Number(r.schedulePeriod))){alert('Escolha a próxima inspeção: 30, 90 ou 180 dias.');navigate('resumo');return}
+ if(!confirm((r.finalizedAt?'Esta inspeção já foi finalizada. Finalizar novamente recalculará o vencimento. Continuar?':'Finalizar a inspeção?')+' O aplicativo salvará o relatório HTML no dispositivo e tentará sincronizar os dados e fotos com o servidor autorizado.'))return;
+ if(!String(r.fim||'').trim())r.fim=localTimeNow();
+ r.finalizedAt=new Date().toISOString();r.scheduleBaseDate=localToday();r.scheduleDueDate=deriveSchedule(r);r.syncState='pendente';change();
+ try{await report(false)}catch(e){console.error('Relatório não salvo:',e);alert('Falha na criação do relatório. Gere-o manualmente na aba Resumo.')}
+ render();
+ if(isInternalMode()&&internalProfile&&navigator.onLine){await internalSendOne(r)}
+ else if(syncConfigured()&&syncUser&&syncOrg&&navigator.onLine){await enviarUmaInspecao(r)}
+ else alert('Inspeção finalizada e pendente de sincronização. Faça login e conecte-se à internet para enviar ao servidor.');
+}
+async function enviarUmaInspecao(r){
+ if(isInternalMode())return internalSendOne(r);
+ if(syncBusy||!r?.finalizedAt||!syncConfigured()||!syncUser||!syncOrg)return;
+ if(r.syncedOrg&&r.syncedOrg!==syncOrg.id){alert('Esta inspeção foi vinculada a outra empresa; não será enviada para este ambiente.');return}
+ syncBusy=true;r.syncState='enviando';saveAll();render();
+ try{
+  const photoManifest=[];
+  for(const p of (r.photos||[])){
+   const file=await getPhoto(p.id);
+   if(!file?.blob)throw Error(`A fotografia ${p.id} não está disponível neste dispositivo. Importe o backup antes de sincronizar.`);
+   const safePhotoId=String(p.id).replace(/[^a-zA-Z0-9_-]/g,'');
+   const path=`${syncOrg.id}/${r.id}/${safePhotoId}.jpg`;
+   const {error}=await sb.storage.from('inspection-photos').upload(path,file.blob,{contentType:'image/jpeg',upsert:true});
+   if(error)throw Error('Falha ao enviar foto: '+error.message);
+   photoManifest.push({...p,remotePath:path});
+  }
+  const payload=JSON.parse(JSON.stringify(r));payload.photos=photoManifest;delete payload.syncState;delete payload.syncedAt;delete payload.syncedOrg;
+  const {error}=await sb.from('inspection_records').upsert({id:r.id,organization_id:syncOrg.id,created_by:syncUser.id,station_name:r.nome,technician:r.inspetor,finished_at:r.finalizedAt,nc_count:ncCount(r),photo_count:photoManifest.length,payload},{onConflict:'id'});
+  if(error)throw Error('Falha ao salvar a inspeção: '+error.message);
+  r.syncState='sincronizado';r.syncedAt=new Date().toISOString();r.syncedOrg=syncOrg.id;saveAll();render();alert('Inspeção e fotos confirmadas no servidor.');
+ }catch(e){console.error(e);r.syncState='erro';saveAll();render();alert('Não foi possível sincronizar. Os dados permanecem no celular para reenvio. Motivo: '+e.message)}finally{syncBusy=false}
+}
+async function enviarPendentes(){
+ if(isGoogleMode())return googleSendPending();
+ if(isInternalMode())return internalSendPending();
+ if(!syncConfigured()||!syncUser||!syncOrg){alert('É necessário configurar o servidor, entrar e estar vinculado a uma empresa.');return}
+ if(!navigator.onLine){alert('Sem internet. O envio ficará pendente.');return}
+ const list=records.filter(x=>x.finalizedAt&&x.syncState!=='sincronizado');
+ if(!list.length){alert('Não existem inspeções pendentes.');return}
+ for(const r of list)await enviarUmaInspecao(r);
+}
+async function carregarPainel(){
+ if(isGoogleMode())return openGoogleCentral();
+ if(isInternalMode())return internalLoadDashboard();
+ if(!syncConfigured()||!syncUser||!syncOrg)return alert('Entre no servidor com um usuário vinculado à empresa.');
+ const {data,error}=await sb.from('inspection_records').select('id,station_name,technician,finished_at,nc_count,photo_count,payload').eq('organization_id',syncOrg.id).order('finished_at',{ascending:false}).limit(200);
+ if(error)return alert('Falha ao consultar painel: '+error.message);
+ dashboardData=data||[];render();
+}
+document.addEventListener('submit',e=>{if(e.target.id==='syncLogin'){e.preventDefault();loginSync(e.target)}});
+window.addEventListener('online',()=>{if(syncUser&&syncOrg)enviarPendentes()});
+
+document.getElementById('goHome').onclick=()=>navigate('home');
+render();iniciarSync();
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  let swHadController=Boolean(navigator.serviceWorker.controller);
+  const showUpdateBanner=()=>{const b=document.getElementById('portal-update-banner');if(b)b.hidden=false;};
+  document.getElementById('portal-update-apply')?.addEventListener('click',()=>location.reload());
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swHadController)showUpdateBanner();swHadController=true;});
+  navigator.serviceWorker.register("./sw.js?v=__BUILD_ID__",{updateViaCache:'none'}).then(reg=>{
+    if(reg.waiting&&swHadController)showUpdateBanner();
+    reg.addEventListener('updatefound',()=>{
+      const worker=reg.installing;
+      if(!worker)return;
+      worker.addEventListener('statechange',()=>{if(worker.state==='installed'&&navigator.serviceWorker.controller)showUpdateBanner();});
+    });
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{});});
+  }).catch(console.warn);
+}
+</script>
+<script src="./portal.js?v=__BUILD_ID__"></script>
+</body></html>

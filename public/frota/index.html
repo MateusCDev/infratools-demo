@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InfraTools · Frota (Demo)</title>
+<style>
+:root{--bg:#f7f8fa;--card:#fff;--ink:#1f2328;--muted:#616b75;--line:#e6e8ec;--accent:#ed1c24;--nav:#171a1f;--success:#198754;--warn:#b7791f;--danger:#b42318;--shadow:0 5px 24px rgba(23,48,77,.08)}
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);background:var(--bg)}button,input,select,textarea{font:inherit}button{cursor:pointer}a{color:var(--accent)}.app{display:flex;min-height:100vh}.sidebar{width:247px;background:var(--nav);color:#fff;padding:24px 13px;position:sticky;top:0;height:100vh;flex-shrink:0}.brand{display:flex;flex-direction:column;gap:10px;align-items:flex-start;padding:5px 10px 24px;font-weight:800;font-size:20px}.brand img{width:190px;height:auto;display:block;max-width:100%}.brand small{display:block;font-size:10px;letter-spacing:1.2px;color:#ffd5d7;font-weight:700;text-transform:uppercase}.nav{display:flex;flex-direction:column;gap:5px}.nav button{background:transparent;color:#d9dce1;text-align:left;border:1px solid transparent;border-radius:9px;padding:12px 14px;display:flex;align-items:center;gap:12px}.nav button:hover,.nav button.active{background:#351518;color:white;border-color:#5b1f24;box-shadow:inset 3px 0 0 var(--accent)}.nav .ic{font-size:18px;min-width:24px}.sidebar-bottom{position:absolute;bottom:25px;left:22px;right:22px;color:#b5bbc3;font-size:11px}.content{flex:1;min-width:0;padding:30px clamp(16px,3vw,52px);max-width:1550px;margin:0 auto}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:25px}.eyebrow{font-size:11px;letter-spacing:1.2px;font-weight:800;color:#b42318;text-transform:uppercase}.top h1{font-size:28px;line-height:1.2;margin:4px 0}.sub{color:var(--muted)}.right{display:flex;gap:9px;flex-wrap:wrap}.btn{background:var(--accent);color:white;border:1px solid var(--accent);border-radius:9px;padding:9px 15px;font-weight:650}.btn:hover{filter:brightness(.94)}.btn.secondary{background:#fff;color:var(--accent);border-color:#efb0b4}.btn.danger{background:#fff;color:var(--danger);border-color:#efc0bc}.btn.small{padding:6px 10px;font-size:12px}.btn:disabled{opacity:.48;cursor:not-allowed}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}.metric,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}.metric{padding:22px}.metric strong{font-size:29px;display:block;margin:6px 0 0}.metric span{color:var(--muted)}.layout2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}.panel{padding:22px;margin-bottom:18px}.panel h2{font-size:17px;margin:0 0 14px}.panel h3{font-size:14px;margin:0 0 12px}.flex{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.form-grid .wide{grid-column:1/-1}label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#506177;font-weight:700}input,select,textarea{border:1px solid #cbd6e4;background:white;border-radius:8px;color:var(--ink);padding:10px;width:100%;min-width:0}textarea{min-height:76px;resize:vertical}.help{color:var(--muted);font-size:12px}.pill{border-radius:99px;font-size:11px;font-weight:750;padding:4px 9px;background:#eef2f7;color:#56667a;display:inline-block}.pill.green{background:#e5f6ee;color:#117b52}.pill.red{background:#fce9e9;color:#a63239}.pill.yellow{background:#fff4da;color:#95610d}.pill.blue{background:#e7f1ff;color:#1857a1}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;border-bottom:1px solid var(--line);padding:12px 9px;vertical-align:middle}th{font-size:11px;color:#607187;text-transform:uppercase;letter-spacing:.4px}tr:last-child td{border:0}.empty{text-align:center;padding:50px 15px;color:#73869d}.empty b{display:block;color:var(--ink);margin-bottom:5px}.card-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border-bottom:1px solid var(--line)}.card-row:last-child{border:0}.tabs{display:flex;gap:8px;overflow:auto;padding-bottom:10px;margin-bottom:9px}.tabs button{background:white;border:1px solid var(--line);border-radius:22px;padding:7px 12px;white-space:nowrap;color:#51647c}.tabs button.active{background:var(--accent);border-color:var(--accent);color:white}.check-row{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid #e8edf4}.check-row:last-child{border:0}.check-row select{padding:7px}.image-preview{height:110px;max-width:200px;object-fit:cover;border:1px solid var(--line);border-radius:8px;margin-top:7px}.photo-icon{font-size:23px}.section-label{background:#f0f5fa;border-radius:8px;padding:9px 12px;font-weight:800;margin:20px 0 6px}.banner{background:#fff6df;border:1px solid #f2dba3;color:#80540c;padding:12px 15px;border-radius:10px;font-size:13px;margin-bottom:20px}.banner.blue{background:#edf5ff;border-color:#cbdff8;color:#2b527b}.small-muted{font-size:11px;color:var(--muted)}.alert{border-left:3px solid var(--warn);padding:10px 12px;background:#fff9e8;border-radius:6px;margin:8px 0}.bar{height:12px;background:#e8edf4;border-radius:20px;overflow:hidden;display:flex}.bar span{height:100%}.modalwrap{position:fixed;inset:0;background:#0d2137b0;display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}.modal{background:#fff;border-radius:16px;width:min(750px,100%);max-height:93vh;overflow:auto;padding:25px;box-shadow:0 12px 60px #0004}.modal h2{margin:0 0 14px}.close{float:right;border:0;background:#ecf1f7;border-radius:7px;padding:6px 11px}.muted-bg{background:#f4f7fa;border:1px solid #e3eaf2;padding:12px;border-radius:9px}.space{margin-top:16px}.hide{display:none!important}.danger-text{color:var(--danger)}@media(max-width:1050px){.metrics{grid-template-columns:repeat(2,1fr)}.layout2{grid-template-columns:1fr}.sidebar{width:77px;padding:20px 8px}.brand{justify-content:center;padding:6px 0 28px}.brand span,.nav .nav-text,.sidebar-bottom{display:none}.nav button{justify-content:center;padding:12px 4px}.nav .ic{font-size:23px}}
+@media(max-width:640px){.app{display:block}.sidebar{position:fixed;top:auto;bottom:0;height:64px;width:100%;z-index:10;padding:5px;background:var(--nav)}.brand,.sidebar-bottom{display:none}.nav{flex-direction:row;justify-content:space-around;overflow-x:auto}.nav button{min-width:48px;padding:8px}.nav .ic{font-size:22px}.content{padding:19px 12px 90px}.top h1{font-size:22px}.top{align-items:flex-start}.metrics{gap:9px}.metric{padding:14px}.metric strong{font-size:24px}.panel{padding:15px}.form-grid{grid-template-columns:1fr}.check-row{grid-template-columns:1fr;gap:5px}.modal{padding:16px}.right{gap:5px}.right .btn{padding:7px 10px}}
+
+/* InfraTools V2.3 — refinamento visual, sem alterar os fluxos de negócio. */
+:root{--accent:#c91c27;--nav:#202126;--bg:#f6f7f9;--ink:#20242b;--muted:#5e6672;--line:#dfe2e7;--shadow:0 3px 15px #20242b0a}
+.brand{padding:6px 10px 24px;gap:12px}.brand img{background:#fff;border-radius:8px;padding:9px;width:100%;max-width:205px}.brand small{color:#dadce1;letter-spacing:.8px;font-size:10px}.sidebar{overflow-y:auto}.sidebar-bottom{position:static;margin:28px 10px 12px;color:#bfc3cb}.nav button.active{background:#48252a;border-color:#633137;box-shadow:inset 3px 0 0 #f5424a}.nav button:hover{background:#34353d}.btn{min-height:40px;transition:background .12s,border-color .12s}.btn:hover{background:#aa1520;border-color:#aa1520;filter:none}.btn.secondary{color:#343943;border-color:#d1d5dc;background:#fff}.btn.secondary:hover{color:#a91520;border-color:#c91c27;background:#fff4f4}.btn.danger{color:#a12222;border-color:#e9b8b8;background:#fff}.btn.danger:hover{background:#fceaea;border-color:#a12222}.btn.small{min-height:34px}.btn:disabled{opacity:.5}.btn:focus-visible,.nav button:focus-visible,.tabs button:focus-visible,.close:focus-visible{outline:3px solid #ad1823;outline-offset:3px}.nav button:focus-visible{outline-color:#ffafb2}input:focus,select:focus,textarea:focus{outline:2px solid #c91c27;outline-offset:1px}.panel,.metric{border-radius:12px}.metric{border-top:3px solid #c91c27}.metric strong{font-variant-numeric:tabular-nums}.section-label{background:#f5f5f6;border-left:3px solid #c91c27;color:#343943}.banner.blue{background:#f1f2f5;color:#424b58;border-color:#d9dce2}.eyebrow{color:#a91520}.mobile-brand{display:none}.top h1{letter-spacing:-.5px}.tabs button.active{border-color:#c91c27;background:#c91c27}.empty{color:#626c79}th{background:#f6f7f9;color:#535c68}.modalwrap{background:#171a21a8}.modal{border-top:4px solid #c91c27}.close{background:#f1f2f4}.pill.red{background:#fce8e8;color:#9c2027}.pill.yellow{background:#fff3d9;color:#805109}.pill.green{background:#e4f4eb;color:#106a47}
+@media(max-width:1050px){.brand{padding:3px 0 22px}.brand img{padding:4px;width:60px}.brand small{display:none}.mobile-brand{display:block;width:124px;height:auto;margin-bottom:12px}.sidebar-bottom{display:none}}
+@media(max-width:640px){.sidebar{overflow:visible}.nav{justify-content:flex-start}.nav button{flex:0 0 48px}.top{flex-wrap:wrap}.mobile-brand{width:130px}.metric{padding:13px}.btn{min-height:44px}.btn.small{min-height:40px}.top .right{width:100%}.top .right .btn{flex:1}.content{padding-bottom:90px}.modal{max-height:90vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><script>(function(){try{var t=localStorage.getItem('voanet_theme');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme:dark)').matches)t='dark';if(t==='dark')document.documentElement.dataset.theme='dark';}catch(_){}})();</script><link rel="stylesheet" href="../portal.css?v=__BUILD_ID__"><link rel="stylesheet" href="./fleet-layout.css?v=__BUILD_ID__"><link rel="stylesheet" href="../dark-theme.css?v=__BUILD_ID__"><link rel="icon" type="image/svg+xml" href="../icon.svg?v=__BUILD_ID__">
+<script>
+  if(window.parent===window){
+    const portal=new URL('../',location.href);
+    portal.searchParams.set('modulo','frota');
+    portal.hash=location.hash;
+    location.replace(portal);
+  }
+</script>
+</head><body class="portal-fleet portal-embedded">
+<div id="root"></div>
+<script src="../config.js?v=__BUILD_ID__"></script>
+<script src="../demo-backend.js?v=__BUILD_ID__"></script>
+<script>
+'use strict';
+const CHECK_GROUPS = [
+ ['Pneus e rodas',['Pneus dianteiros','Pneus traseiros','Estepe','Rodas e fixação']],
+ ['Iluminação',['Faróis','Setas e pisca-alerta','Lanternas e luzes de freio','Luz de ré']],
+ ['Segurança e mecânica',['Freios','Direção','Painel e alertas','Vazamentos e fluidos','Cintos de segurança','Limpadores de para-brisa']],
+ ['Conservação',['Lataria e para-choques','Vidros e retrovisores','Conservação interna','Ar-condicionado','Limpeza geral']],
+ ['Equipamentos e documentos',['Macaco, chave de roda e triângulo','Ferramentas e acessórios','Fixação de escadas e carga','CRLV-e disponível','Cartão de abastecimento disponível','Chaves e acessórios conferidos']]
+];
+const fresh=()=>({vehicles:[],drivers:[],inspections:[],issues:[],handovers:[],settings:{weeklyDay:1},version:4,audit:[]});
+let state=fresh(),page='dashboard',editId=null, draft={}, checkStatuses={},pendingPhotos={},activeVehicle=null;
+const $=id=>document.getElementById(id), h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random().toString(16).slice(2);
+const today=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const displayDate=s=>s?new Date(s+'T12:00:00').toLocaleDateString('pt-BR'):'—';
+const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/86400000);
+const vehicle=id=>state.vehicles.find(x=>x.id===id);
+const driver=id=>state.drivers.find(x=>x.id===id);
+const pill=(t,c='')=>`<span class="pill ${c}">${h(t)}</span>`;
+const fileInput=(id,label,existing)=>`<label>${label}<input type="file" id="${id}" accept="image/*,application/pdf"><span class="small-muted">${existing?'Arquivo anexado. Escolha outro para substituir.':'PDF ou foto; armazenamento restrito no Drive.'}</span></label>${existing?.startsWith('data:image/')?`<img class="image-preview" src="${fleetMedia(existing)}">`:''}`;
+const f=(id,label,value='',type='text',extra='')=>`<label>${label}<input id="${id}" type="${type}" value="${h(value)}" ${extra}></label>`;
+const opts=(arr,chosen,placeholder='Selecione')=>`<option value="">${placeholder}</option>`+arr.map(x=>`<option value="${h(x.id)}" ${x.id===chosen?'selected':''}>${h(x.name)}</option>`).join('');
+function notify(msg){let n=document.createElement('div');n.textContent=msg;n.style='position:fixed;right:16px;bottom:78px;background:#11253e;color:white;padding:12px 18px;z-index:50;border-radius:10px;max-width:380px;box-shadow:0 8px 32px #0003';document.body.append(n);setTimeout(()=>n.remove(),3200)}
+const menu=[
+  ['dashboard','▦','Dashboard'],['vehicles','▣','Veículos'],['drivers','♙','Condutores'],
+  ['inspections','✓','Checklists'],['issues','!','Avarias'],['handovers','⇄','Devoluções'],
+  ['reports','▤','Relatórios'],['audit','◷','Auditoria'],['settings','⚙︎','Configurações']
+];
+const fleetPages={
+  dashboard:['Painel da Infraestrutura','Acompanhe a disponibilidade dos veículos e as pendências da frota.',
+    '+ Novo checklist',"go('inspections');inspectionModal()"],
+  vehicles:['Veículos cadastrados','Consulte a situação de cada veículo e acesse sua ficha.',
+    '+ Veículo','vehicleModal()'],
+  drivers:['Condutores e CNH','Consulte o cadastro e a validade dos documentos.',
+    '+ Condutor','driverModal()'],
+  inspections:['Checklists veiculares','Revise as condições dos veículos e o histórico de vistorias.',
+    '+ Checklist','inspectionModal()'],
+  issues:['Avarias e pendências','Acompanhe os registros de avaria e as soluções aplicadas.'],
+  handovers:['Entrega e devolução','Registre e confirme a transferência de responsabilidade pelos veículos.',
+    '+ Devolução / Entrega','handoverModal()'],
+  reports:['Histórico e relatórios','Consulte os checklists e exporte seus registros.'],
+  audit:['Histórico de gravações','Veja as revisões registradas no cadastro da Frota.'],
+  settings:['Configurações e dados','Gerencie os dados da Frota e o endereço usado nos códigos QR.']
+};
+function go(p){
+  const fromNavigation=document.activeElement?.matches('.nav button, #fleet-section');
+  page=p;editId=null;draft={};checkStatuses={};pendingPhotos={};
+  render();
+  if(fromNavigation){
+    const section=$('fleet-section');
+    (section.getClientRects().length?section:document.querySelector('.nav [aria-current="page"]'))?.focus({preventScroll:true});
+  }
+  scrollTo(0,0);
+}
+function render(){
+  const [title,description,action,handler]=fleetPages[page];
+  const navButton=([id,ic,name])=>`<button class="${page===id?'active':''}" ${page===id?'aria-current="page"':''}
+    onclick="go('${id}')" title="${name}"><span class="ic" aria-hidden="true">${ic}</span><span class="nav-text">${name}</span></button>`;
+  $('root').innerHTML=`<div class="app">
+    <aside class="sidebar">
+      <nav class="nav" aria-label="Seções da Frota">
+        <div class="fleet-nav-group">${navButton(menu[0])}</div>
+        <div class="fleet-nav-group"><p>Operação</p>${menu.slice(1,6).map(navButton).join('')}</div>
+        <div class="fleet-nav-group"><p>Gestão</p>${menu.slice(6).map(navButton).join('')}</div>
+      </nav>
+      <label class="fleet-section-select" for="fleet-section">Seção da Frota
+        <select id="fleet-section" onchange="go(this.value)">
+          ${menu.map(([id,,name])=>`<option value="${id}" ${page===id?'selected':''}>${name}</option>`).join('')}
+        </select>
+      </label>
+    </aside>
+    <main class="content">
+      <header class="top ${page==='dashboard'?'fleet-hero':''}">
+        <div class="top-heading"><h1>${title}</h1><p class="sub">${description}</p></div>
+        ${action?`<div class="right"><button class="btn" onclick="${handler}">${action}</button></div>`:''}
+      </header>
+      <section id="main"></section>
+    </main>
+  </div><div id="overlay"></div>`;
+  const screens={dashboard:dashboardScreen,vehicles:vehiclesScreen,drivers:driversScreen,inspections:inspectionsScreen,
+    issues:issuesScreen,handovers:handoversScreen,reports:reportsScreen,audit:auditScreen,settings:settingsScreen};
+  screens[page]();
+}
+function lastPeriodic(id){
+  let latest;
+  for(const inspection of state.inspections){
+    if(inspection.vehicleId===id&&(inspection.type==='semanal'||inspection.type==='quinzenal')&&
+      (!latest||inspection.date>latest.date))latest=inspection;
+  }
+  return latest;
+}
+function inspectionStatus(v){let last=lastPeriodic(v.id);if(!last)return ['Sem inspeção','red'];let elapsed=daysBetween(last.date,today());if(elapsed>15)return ['Atrasado','red'];if(elapsed>7)return last.extended?['Prazo excepcional','yellow']:['Atrasado','red'];return ['Em dia','green']}
+function licenseStatus(d){if(!d.expiry)return ['Sem validade','red'];let n=daysBetween(today(),d.expiry);return n<0?['Vencida*','red']:n<=30?['Até 30 dias','yellow']:n<=60?['Até 60 dias','yellow']:['Cadastrada','green']}
+function fleetDashboardLinks(items){
+  return `<ul class="fleet-dashboard-list fleet-dashboard-links">
+    ${items.map(([label,count,tone,screen])=>`<li><button type="button" onclick="go('${screen}')">
+      <span>${label}</span>${pill(count,count?tone:'')}<span class="fleet-row-arrow" aria-hidden="true">›</span>
+    </button></li>`).join('')}
+  </ul>`;
+}
+function dashboardScreen(){
+  const countStatus=status=>state.vehicles.filter(v=>v.status===status).length;
+  const metrics=[
+    ['Veículos cadastrados',state.vehicles.length,'total'],
+    ['Em utilização',countStatus('Em utilização'),'active'],
+    ['Disponíveis',countStatus('Disponível'),'available'],
+    ['Indisponíveis',countStatus('Indisponível'),'unavailable']
+  ];
+  const checks=state.vehicles.map(vehicle=>({vehicle,status:inspectionStatus(vehicle)}));
+  const pending=[
+    ['Checklists sem situação regular',checks.filter(x=>x.status[1]==='red').length,'red','inspections'],
+    ['Avarias abertas',state.issues.filter(i=>i.status!=='Resolvida').length,'yellow','issues'],
+    ['CNHs com alerta cadastral',state.drivers.filter(d=>licenseStatus(d)[1]!=='green').length,'yellow','drivers'],
+    ['Devoluções aguardando confirmação',state.handovers.filter(x=>!x.confirmed).length,'blue','handovers']
+  ];
+  const preventive=[
+    ['Revisões próximas ou vencidas',state.vehicles.filter(reviewAlert).length,'yellow','vehicles'],
+    ['Licenciamento próximo / pendente',state.vehicles.filter(v=>!v.licenseDate||daysBetween(today(),v.licenseDate)<=30).length,'yellow','vehicles'],
+    ['Plano de ação vencido',state.issues.filter(x=>x.status!=='Resolvida'&&x.due&&x.due<today()).length,'yellow','issues'],
+    ['Veículos sem condutor',state.vehicles.filter(v=>!v.driverId).length,'yellow','vehicles']
+  ];
+  $('main').innerHTML=`<dl class="metrics fleet-metrics">
+    ${metrics.map(([label,value,tone])=>`<div class="metric fleet-metric-${tone}"><dt>${label}</dt><dd>${value}</dd></div>`).join('')}
+  </dl>
+  <div class="fleet-dashboard-grid">
+    <section class="panel fleet-pending">
+      <h2>Pendências internas</h2>
+      ${fleetDashboardLinks(pending)}
+      <p class="help">* CNH vencida sinaliza a necessidade de conferência cadastral.</p>
+    </section>
+    <section class="panel fleet-agenda">
+      <h2>Agenda de inspeções</h2>
+      ${checks.length?`<ul class="fleet-dashboard-list">${checks.map(({vehicle:v,status})=>`<li class="card-row"><div>
+        <b>${h(v.plate)} <span class="fleet-row-model">${h(v.model)}</span></b>
+        <div class="help">Último checklist periódico · ${displayDate(lastPeriodic(v.id)?.date)}</div>
+      </div>${pill(...status)}</li>`).join('')}</ul>`
+        :`<div class="empty">
+          <b>Nenhum veículo cadastrado</b>
+          <button type="button" class="btn secondary small" onclick="go('vehicles');vehicleModal()">Cadastrar veículo</button>
+        </div>`}
+    </section>
+    <section class="panel fleet-preventive">
+      <h2>Controle preventivo e documental</h2>
+      ${fleetDashboardLinks(preventive)}
+    </section>
+    <section class="panel fleet-movements">
+      <div class="fleet-panel-heading">
+        <h2>Movimentações recentes</h2>
+        <button class="btn secondary small" onclick="go('handovers')">Ver devoluções</button>
+      </div>
+      ${state.handovers.length?`<ul class="fleet-dashboard-list">${state.handovers.slice().reverse().slice(0,5).map(item=>`
+        <li class="card-row"><div><b>${h(vehicle(item.vehicleId)?.plate||'Veículo removido')}</b>
+          <div class="help">${h(item.reason)} · ${displayDate(item.date)}</div>
+        </div>${pill(item.confirmed?'Recebido':'Aguardando',item.confirmed?'green':'yellow')}</li>`).join('')}</ul>`
+        :'<p class="help">Nenhuma entrega ou devolução registrada.</p>'}
+    </section>
+  </div>`;
+}
+const fleetSearchText=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function vehiclesScreen(){
+  const statuses=[...new Set(state.vehicles.map(v=>v.status).filter(Boolean))];
+  $('main').innerHTML=`<div class="panel"><h2>Cadastro e situação da frota</h2>
+    <div class="fleet-filters">
+      <label>Buscar veículo<input type="search" id="vehicle-search" placeholder="Placa, modelo, equipe ou condutor"></label>
+      <label><span id="vehicle-status-label">Situação</span><select id="vehicle-status-filter" aria-labelledby="vehicle-status-label"><option value="">Todas</option>
+        ${statuses.map(status=>`<option>${h(status)}</option>`).join('')}</select></label>
+      <p id="vehicle-filter-count" class="help" role="status"></p>
+    </div>
+  </div><div id="vehicle-rows" class="fleet-vehicle-grid"></div>`;
+  const search=$('vehicle-search'),status=$('vehicle-status-filter');
+  const vehicles=state.vehicles.map(v=>{
+    const name=driver(v.driverId)?.name;
+    return {v,name,text:fleetSearchText([v.plate,v.model,v.team,name,v.asset].filter(Boolean).join(' '))};
+  });
+  function showVehicles(){
+    const query=fleetSearchText(search.value.trim());
+    const matches=vehicles.filter(({v,text})=>(!status.value||v.status===status.value)&&text.includes(query));
+    $('vehicle-filter-count').textContent=`${matches.length} de ${vehicles.length} veículos`;
+    $('vehicle-rows').innerHTML=matches.map(({v,name})=>`<article class="panel fleet-vehicle">
+      <header>
+        <div><h3>${h(v.plate)}</h3><p class="fleet-vehicle-model">${h(v.model)}</p></div>
+        ${pill(v.status,v.status==='Disponível'?'green':v.status==='Indisponível'?'red':'blue')}
+      </header>
+      <dl class="fleet-vehicle-facts">
+        <div><dt>Equipe / responsável</dt><dd>${h(v.team||'—')}</dd><dd class="help">${h(name||'Sem condutor')}</dd></div>
+        <div><dt>Checklist</dt><dd>${pill(...inspectionStatus(v))}</dd></div>
+      </dl>
+      <div class="flex">
+        <button class="btn secondary small" onclick="vehicleDetail('${v.id}')">Ficha</button>
+        <button class="btn secondary small" onclick="vehicleModal('${v.id}')">Editar</button>
+      </div>
+    </article>`).join('')||`<div class="panel fleet-vehicle-empty">
+      <div class="empty"><b>${vehicles.length?'Nenhum veículo corresponde aos filtros.':'Nenhum veículo cadastrado.'}</b>
+      ${vehicles.length?'':'<button class="btn secondary small" onclick="vehicleModal()">Cadastrar veículo</button>'}</div>
+      </div>`;
+  }
+  search.addEventListener('input',showVehicles);
+  status.addEventListener('change',showVehicles);
+  showVehicles();
+}
+function vehicleModal(id){let v=id?vehicle(id):{};openModal(`<h2>${id?'Editar':'Cadastrar'} veículo</h2><div class="form-grid">${f('v_plate','Placa *',v.plate||'')}${f('v_model','Modelo / versão *',v.model||'')}${f('v_year','Ano',v.year||'','number')}${f('v_asset','Patrimônio / prefixo',v.asset||'')}${f('v_km','Quilometragem',v.km||'','number')}${f('v_team','Equipe / setor',v.team||'Infraestrutura')}<label>Condutor atual<select id="v_driver">${opts(state.drivers,v.driverId,'Sem condutor')}</select></label><label>Situação<select id="v_status">${['Em utilização','Disponível','Indisponível','Aguardando recebimento'].map(x=>`<option ${v.status===x?'selected':''}>${x}</option>`).join('')}</select></label><div class="wide">${fileInput('v_crlv','CRLV-e (foto / PDF)',v.crlv)}</div><div class="wide">${fileInput('v_card','Cartão de abastecimento — não fotografe números completos ou códigos',v.card)}</div>${f('v_cardVendor','Operadora / cartão (identificação não sensível)',v.cardVendor||'')} ${f('v_crlvYear','Exercício do CRLV',v.crlvYear||'')}${f('v_reviewDate','Próxima revisão (data)',v.reviewDate||'','date')}${f('v_reviewKm','Próxima revisão (km)',v.reviewKm||'','number','min="0"')}${f('v_licenseDate','Prazo do licenciamento',v.licenseDate||'','date')}<label>Inventário de acessórios<textarea id="v_inventory">${h(v.inventory||'')}</textarea></label><label class="wide">Observações<textarea id="v_notes">${h(v.notes||'')}</textarea></label></div><div class="flex space"><button class="btn" onclick="saveVehicle('${id||''}')">Salvar veículo</button><button class="btn secondary" onclick="closeModal()">Cancelar</button></div>`)}
+async function saveVehicle(id){let plate=$('v_plate').value.trim().toUpperCase(),model=$('v_model').value.trim();if(!plate||!model)return notify('Informe placa e modelo.');if(state.vehicles.some(v=>v.plate===plate&&v.id!==id))return notify('Essa placa já está cadastrada.');try{let old=id?vehicle(id):{},crlv=await imageFromInput('v_crlv',old.crlv),card=await imageFromInput('v_card',old.card);let data={...old,id:id||uid(),plate,model,year:$('v_year').value,asset:$('v_asset').value,km:$('v_km').value,team:$('v_team').value,driverId:$('v_driver').value,status:$('v_status').value,crlv,card,cardVendor:$('v_cardVendor').value,crlvYear:$('v_crlvYear').value,reviewDate:$('v_reviewDate').value,reviewKm:$('v_reviewKm').value,licenseDate:$('v_licenseDate').value,inventory:$('v_inventory').value,notes:$('v_notes').value};if(id)state.vehicles=state.vehicles.map(v=>v.id===id?data:v);else state.vehicles.push(data);await save();closeModal();render();notify('Veículo salvo.')}catch(e){notify('Erro ao salvar: '+e.message)}}
+function vehicleDetail(id){let v=vehicle(id);openModal(`<h2>${h(v.plate)} · ${h(v.model)}</h2><p>Equipe: ${h(v.team||'—')} · Condutor: ${h(driver(v.driverId)?.name||'Não vinculado')} · KM: ${h(v.km||'—')}</p><p>Checklist: ${pill(...inspectionStatus(v))} · Situação: ${pill(v.status)}</p><h3>Manutenção e inventário</h3><p>Próxima revisão: ${displayDate(v.reviewDate)} / ${h(v.reviewKm||'—')} km · Licenciamento: ${displayDate(v.licenseDate)}</p><p>${h(v.inventory||'Inventário não cadastrado')}</p><h3>Pendências e movimentações</h3>${state.issues.filter(x=>x.vehicleId===id).map(x=>`<p>${h(x.item)} · ${h(x.status)} · ${h(x.priority||'Não classificada')}</p>`).join('')}${state.handovers.filter(x=>x.vehicleId===id).map(x=>`<p>${displayDate(x.date)} · ${h(x.reason)} · ${h(x.from)}</p>`).join('')}<h3>Documentos registrados</h3><p>CRLV: ${v.crlv?'Anexo presente':'Não anexado'} · Cartão de abastecimento: ${v.card?'Anexo presente':'Não anexado'}</p>${v.crlv?.startsWith('data:image/')?`<img class="image-preview" src="${fleetMedia(v.crlv)}">`:''}${v.card?.startsWith('data:image/')?`<img class="image-preview" src="${fleetMedia(v.card)}">`:''}<h3 class="space">Histórico de inspeções</h3>${state.inspections.filter(i=>i.vehicleId===id).sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<div class="card-row"><span>${displayDate(i.date)} · ${h(i.type)}</span><button class="btn secondary small" onclick="printInspection('${i.id}')">PDF / Imprimir</button></div>`).join('')||'<div class="help">Nenhum checklist realizado.</div>'}<div class="flex space"><button class="btn secondary" onclick="vehicleModal('${id}')">Editar cadastro</button><button class="btn" onclick="closeModal();go('inspections');inspectionModal('${id}')">Novo checklist</button></div>`)}
+function driversScreen(){$('main').innerHTML=`<div class="panel"><h2>Motoristas e validade da CNH</h2><div class="table-wrap"><table><thead><tr><th>Condutor</th><th>CNH</th><th>Categoria</th><th>Validade</th><th>Alerta</th><th>Ações</th></tr></thead><tbody>${state.drivers.map(d=>`<tr><td><b>${h(d.name)}</b><div class="help">${h(d.employee||'')}</div></td><td>${d.license?'••••'+h(d.license.slice(-3)):'—'}</td><td>${h(d.category||'—')}</td><td>${displayDate(d.expiry)}</td><td>${pill(...licenseStatus(d))}</td><td><button class="btn secondary small" onclick="driverModal('${d.id}')">Editar</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhum condutor cadastrado.</td></tr>'}</tbody></table></div><p class="help">Validade é um alerta cadastral. A gestão deve conferir também categoria, autenticidade, eventuais restrições e normas aplicáveis.</p></div>`}
+function driverModal(id){let d=id?driver(id):{};openModal(`<h2>${id?'Editar':'Cadastrar'} condutor</h2><div class="form-grid">${f('d_name','Nome do motorista *',d.name||'')}${f('d_employee','Matrícula / identificação',d.employee||'')}${f('d_license','Número da CNH',d.license||'')}<label>Categoria<select id="d_category">${['','A','B','AB','C','D','E','AC','AD','AE'].map(x=>`<option ${d.category===x?'selected':''}>${x}</option>`).join('')}</select></label>${f('d_expiry','Validade da CNH',d.expiry||'','date')}<label>Conferência documental<select id="d_verified"><option value="pendente" ${d.verified==='pendente'?'selected':''}>Pendente</option><option value="conferido" ${d.verified==='conferido'?'selected':''}>Conferida por responsável</option></select></label><div class="wide">${fileInput('d_photo','CNH (foto ou PDF fictício)',d.photo)}</div></div><div class="flex space"><button class="btn" onclick="saveDriver('${id||''}')">Salvar condutor</button><button class="btn secondary" onclick="closeModal()">Cancelar</button></div>`)}
+async function saveDriver(id){let name=$('d_name').value.trim();if(!name)return notify('Informe o nome do motorista.');try{let old=id?driver(id):{},data={...old,id:id||uid(),name,employee:$('d_employee').value,license:$('d_license').value,category:$('d_category').value,expiry:$('d_expiry').value,verified:$('d_verified').value,photo:await imageFromInput('d_photo',old.photo)};if(id)state.drivers=state.drivers.map(d=>d.id===id?data:d);else state.drivers.push(data);await save();closeModal();render();notify('Condutor salvo.')}catch(e){notify('Erro ao salvar: '+e.message)}}
+function inspectionsScreen(){$('main').innerHTML=`<div class="panel"><div class="flex between"><h2>Histórico de checklists</h2><span class="help">Semanal · Quinzenal · Férias · Transferência · Extraordinário</span></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Veículo</th><th>Condutor</th><th>Tipo</th><th>Não conformidades</th><th>Relatório</th></tr></thead><tbody>${state.inspections.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(i=>`<tr><td>${displayDate(i.date)}</td><td>${h(i.plate||vehicle(i.vehicleId)?.plate)}</td><td>${h(i.driverName||driver(i.driverId)?.name||'—')}</td><td>${h(i.type)}</td><td>${pill(String(i.failures||0),i.failures?'red':'green')}</td><td><button class="btn secondary small" onclick="printInspection('${i.id}')">Ver / PDF</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhuma inspeção registrada.</td></tr>'}</tbody></table></div></div>`}
+function inspectionModal(prefVehicle){if(!state.vehicles.length)return notify('Cadastre pelo menos um veículo antes do checklist.');let selected=prefVehicle||state.vehicles[0].id;let v=vehicle(selected),id='inspection-editor';openModal(`<h2>Novo checklist veicular</h2><div class="form-grid"><label>Veículo *<select id="i_vehicle" onchange="inspectionVehicleChange()">${opts(state.vehicles.map(x=>({id:x.id,name:x.plate+' · '+x.model})),selected)}</select></label><label>Condutor *<select id="i_driver" onchange="driverSummary()">${opts(state.drivers,v.driverId,'Selecione motorista')}</select></label><label>Tipo de inspeção<select id="i_type" onchange="inspectionTypeChanged()"><option value="semanal">Semanal</option><option value="quinzenal">Quinzenal (exceção)</option><option value="ferias">Devolução por férias</option><option value="transferencia">Entrega / transferência</option><option value="extraordinario">Extraordinário</option></select></label>${f('i_date','Data *',today(),'date')}${f('i_km','Quilometragem *',v.km||'','number')}${f('i_fuel','Combustível (aprox. %)', '', 'number','min="0" max="100"')}<label class="wide hide" id="extension-label">Justificativa obrigatória para inspeção quinzenal<textarea id="i_reason" placeholder="Explique por que a inspeção semanal não foi possível"></textarea></label></div><p class="alert">Verifique documento do carro, cartão de abastecimento e CNH na seção correspondente. Se houver não conformidade, registre observação e evidência.</p><div class="section-label">Condutor e evidências obrigatórias</div><div id="driver-summary" class="muted-bg"></div><div class="form-grid">${evidenceFields.map(([k,l])=>`<label>${l} *<input id="ev_${k}" type="file" accept="image/*"><span id="evhint_${k}" class="small-muted"></span></label>`).join('')}</div><div id="prior-issues" class="space"></div><div id="check-groups">${CHECK_GROUPS.map(([title,items],g)=>`<div class="section-label">${h(title)}</div>${items.map((item,j)=>{let k=`${g}-${j}`;return `<div class="check-row"><b>${h(item)}</b><div><select id="st_${k}" onchange="checkStatusChange('${k}')"><option value="">Selecionar resultado</option><option value="Conforme">Conforme</option><option value="Não conforme">Não conforme</option><option value="Não se aplica">Não se aplica</option></select><div id="extra_${k}" class="hide space"><textarea id="note_${k}" placeholder="Descreva o problema ou observação"></textarea><input type="file" accept="image/*" id="photo_${k}" capture="environment"><div class="small-muted">Foto da avaria (obrigatória em item não conforme)</div></div></div></div>`}).join('')}`).join('')}</div><label class="space">Observações gerais<textarea id="i_notes"></textarea></label><div class="flex space"><button class="btn" onclick="saveInspection()">Concluir checklist</button><button class="btn secondary" onclick="cancelInspection()">Cancelar checklist</button><button class="btn secondary" onclick="saveDraft()">Salvar rascunho</button></div>`,id);restoreDraft(selected);driverSummary();priorIssues();$('overlay').querySelector('.modal').addEventListener('input',scheduleDraft);$('overlay').querySelector('.modal').addEventListener('change',scheduleDraft)}
+function inspectionVehicleChange(){let v=vehicle($('i_vehicle').value);if(v){$('i_km').value=v.km||'';$('i_driver').value=v.driverId||'';driverSummary();priorIssues()}}
+function inspectionTypeChanged(){$('extension-label').classList.toggle('hide',$('i_type').value!=='quinzenal')}
+function checkStatusChange(k){$('extra_'+k).classList.toggle('hide',$('st_'+k).value!=='Não conforme')}
+async function saveInspection(){let vehicleId=$('i_vehicle').value,driverId=$('i_driver').value,type=$('i_type').value,date=$('i_date').value,km=Number($('i_km').value),reason=$('i_reason').value.trim();if(!vehicleId||!driverId||!date||!$('i_km').value)return notify('Informe veículo, motorista, data e quilometragem.');if(date>today())return notify('A data da inspeção não pode estar no futuro.');if(type==='quinzenal'&&!reason)return notify('Informe justificativa para a periodicidade quinzenal.');if(!Number.isFinite(km)||km<0)return notify('Quilometragem inválida.');let prev=Number(vehicle(vehicleId)?.km||0);if(prev&&km<prev&&!confirm('Quilometragem menor que a registrada anteriormente. Confirma?'))return;
+let answers=[],photos={};for(let g=0;g<CHECK_GROUPS.length;g++){for(let j=0;j<CHECK_GROUPS[g][1].length;j++){let k=`${g}-${j}`,status=$('st_'+k).value;if(!status)return notify('Responda todos os itens do checklist.');let note=status==='Não conforme'?$('note_'+k).value.trim():'';let file=status==='Não conforme'?$('photo_'+k).files[0]:null;if(status==='Não conforme'&&!note)return notify('Descreva todas as não conformidades.');if(status==='Não conforme'&&!file&&!draftFiles['photo_'+k])return notify('Anexe uma foto para cada item não conforme.');answers.push({section:CHECK_GROUPS[g][0],item:CHECK_GROUPS[g][1][j],status,note,k});}}
+try{let evidence={};for(const [k,l] of evidenceFields){evidence[k]=await imageFromInput('ev_'+k,draftFiles['ev_'+k]||'');if(!evidence[k])return notify('Anexe: '+l)}for(const a of answers){if(a.status==='Não conforme')photos[a.k]=await imageFromInput('photo_'+a.k,draftFiles['photo_'+a.k]||'')}
+let v=vehicle(vehicleId),d=driver(driverId);let record={id:uid(),vehicleId,plate:v.plate,driverId,driverName:d?.name||'',type,date,km,fuel:$('i_fuel').value,reason,extended:type==='quinzenal',answers,photos,evidence,driverSnapshot:{name:d?.name,category:d?.category,expiry:d?.expiry,license:d?.license},notes:$('i_notes').value,failures:answers.filter(x=>x.status==='Não conforme').length,createdAt:new Date().toISOString()};state.inspections.push(record);v.km=String(km);for(const a of answers.filter(x=>x.status==='Não conforme')){let existing=state.issues.find(x=>x.vehicleId===vehicleId&&x.item===a.item&&x.status!=='Resolvida');if(existing){(existing.recurrences??=[]).push({inspectionId:record.id,date,description:a.note,photo:photos[a.k]});continue}state.issues.push({id:uid(),vehicleId,plate:v.plate,inspectionId:record.id,item:a.item,description:a.note,photo:photos[a.k],date,status:'Aberta',resolution:''});}clearDraft();closeModal();render();notify('Checklist concluído e pendências registradas.')}catch(e){notify('Erro ao salvar: '+e.message)}}
+function issuesScreen(){$('main').innerHTML=`<div class="panel"><h2>Avarias registradas</h2><div class="table-wrap"><table><thead><tr><th>Veículo</th><th>Data</th><th>Item</th><th>Descrição</th><th>Status</th><th>Ação</th></tr></thead><tbody>${state.issues.slice().reverse().map(x=>`<tr><td>${h(x.plate)}</td><td>${displayDate(x.date)}</td><td>${h(x.item)}</td><td>${h(x.description)}</td><td>${pill(x.status,x.status==='Resolvida'?'green':'yellow')}</td><td><button class="btn secondary small" onclick="issueModal('${x.id}')">Acompanhar</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">Nenhuma avaria registrada.</td></tr>'}</tbody></table></div></div>`}
+function issueModal(id){let x=state.issues.find(v=>v.id===id);openModal(`<h2>Avaria · ${h(x.plate)}</h2><p><b>${h(x.item)}</b> · ${displayDate(x.date)}</p><p>${h(x.description)}</p>${x.photo?.startsWith('data:image/')?`<img class="image-preview" src="${fleetMedia(x.photo)}">`:''}<div class="form-grid space"><label>Status<select id="is_status"><option ${x.status==='Aberta'?'selected':''}>Aberta</option><option ${x.status==='Em análise'?'selected':''}>Em análise</option><option ${x.status==='Em manutenção'?'selected':''}>Em manutenção</option><option ${x.status==='Resolvida'?'selected':''}>Resolvida</option></select></label><label>Responsável pelo tratamento<input id="is_owner" value="${h(x.owner||'')}"></label><label>Prioridade<select id="is_priority">${['Baixa','Moderada','Crítica'].map(p=>`<option ${x.priority===p?'selected':''}>${p}</option>`).join('')}</select></label>${f('is_due','Prazo de ação',x.due||'','date')}<label class="wide">Ação planejada<textarea id="is_action">${h(x.action||'')}</textarea></label><div class="wide">${fileInput('is_proof','Evidência da solução',x.resolutionPhoto)}</div><label class="wide">Resolução / encaminhamento<textarea id="is_resolution">${h(x.resolution||'')}</textarea></label></div><div class="flex space"><button class="btn" onclick="saveIssue('${id}')">Salvar acompanhamento</button></div>`)}
+async function saveIssue(id){let x=state.issues.find(i=>i.id===id);if($('is_status').value==='Resolvida'&&!$('is_resolution').value.trim())return notify('Informe a solução realizada.');try{x.resolutionPhoto=await imageFromInput('is_proof',x.resolutionPhoto)}catch(e){return notify(e.message)}x.priority=$('is_priority').value;x.due=$('is_due').value;x.action=$('is_action').value;x.status=$('is_status').value;if(x.priority==='Crítica'&&x.status!=='Resolvida'){let v=vehicle(x.vehicleId);if(v)v.status='Indisponível'}x.owner=$('is_owner').value;x.resolution=$('is_resolution').value;x.updatedAt=new Date().toISOString();await save();closeModal();render();notify('Avaria atualizada.')}
+function handoversScreen(){$('main').innerHTML=`<div class="panel"><h2>Devolução por férias e transferência de responsabilidade</h2><div class="table-wrap"><table><thead><tr><th>Data</th><th>Veículo</th><th>Motivo</th><th>Entregue por</th><th>Recebido por</th><th>Situação</th><th>Ação</th></tr></thead><tbody>${state.handovers.slice().reverse().map(x=>`<tr><td>${displayDate(x.date)}</td><td>${h(x.plate)}</td><td>${h(x.reason)}</td><td>${h(x.from)}</td><td>${h(x.confirmedBy||'—')}</td><td>${pill(x.confirmed?'Recebido':'Aguardando',x.confirmed?'green':'yellow')}</td><td><button class="btn secondary small" onclick="handoverDetail('${x.id}')">${x.confirmed?'Visualizar':'Confirmar'}</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">Nenhuma devolução registrada.</td></tr>'}</tbody></table></div></div>`}
+function handoverModal(){if(!state.vehicles.length)return notify('Cadastre um veículo antes de registrar devolução.');openModal(`<h2>Nova entrega / devolução</h2><div class="form-grid"><label>Veículo *<select id="h_vehicle">${opts(state.vehicles.map(v=>({id:v.id,name:v.plate+' · '+v.model})),'')}</select></label><label>Motivo<select id="h_reason"><option>Férias</option><option>Troca de condutor</option><option>Remanejamento de equipe</option><option>Manutenção</option><option>Outra devolução</option></select></label>${f('h_date','Data *',today(),'date')}${f('h_km','Quilometragem *','','number')}${f('h_from','Entregue por *')}${f('h_fuel','Combustível (aprox. %)','','number','min="0" max="100"')}<label class="wide">Conferências da entrega<div class="flex"><label><input type="checkbox" id="h_keys"> Chaves</label><label><input type="checkbox" id="h_crlv"> Documento CRLV-e</label><label><input type="checkbox" id="h_card"> Cartão abastecimento</label><label><input type="checkbox" id="h_tools"> Ferramentas / acessórios</label></div></label><div class="wide">${fileInput('h_photo','Foto do estado do veículo na devolução (recomendada)')}</div><label class="wide">Avarias / ressalvas<textarea id="h_notes"></textarea></label></div><p class="help">Esta confirmação não substitui o checklist de inspeção; em devolução por férias, faça também a inspeção específica na aba Checklists.</p><div class="flex space"><button class="btn" onclick="saveHandover()">Registrar devolução</button></div>`)}
+async function saveHandover(){let vehicleId=$('h_vehicle').value,from=$('h_from').value.trim(),km=$('h_km').value,date=$('h_date').value;if(!vehicleId||!from||!km||!date)return notify('Preencha veículo, condutor, km e data.');try{let v=vehicle(vehicleId);state.handovers.push({id:uid(),vehicleId,plate:v.plate,reason:$('h_reason').value,date,km,from,fuel:$('h_fuel').value,checks:{keys:$('h_keys').checked,crlv:$('h_crlv').checked,card:$('h_card').checked,tools:$('h_tools').checked},photo:await imageFromInput('h_photo',''),notes:$('h_notes').value,confirmed:false});v.status='Aguardando recebimento';v.driverId='';await save();closeModal();render();notify('Devolução registrada. Aguardando recebimento.')}catch(e){notify('Erro ao salvar: '+e.message)}}
+function handoverDetail(id){let x=state.handovers.find(o=>o.id===id);openModal(`<h2>${h(x.plate)} · ${h(x.reason)}</h2><p>Entregue por: <b>${h(x.from)}</b> · ${displayDate(x.date)} · ${h(x.km)} km</p><p>Itens conferidos: ${Object.entries(x.checks).map(([k,v])=>`${h(({keys:'Chaves',crlv:'CRLV-e',card:'Cartão',tools:'Ferramentas'})[k])}: ${v?'Sim':'Não'}`).join(' · ')}</p>${x.notes?`<p>Ressalvas: ${h(x.notes)}</p>`:''}${x.photo?.startsWith('data:image/')?`<img class="image-preview" src="${fleetMedia(x.photo)}">`:''}${x.confirmed?`<div class="alert">Recebido por ${h(x.confirmedBy)} (${h(x.confirmedRole)}) em ${new Date(x.confirmedAt).toLocaleString('pt-BR')}.</div>`:`<div class="section-label">Confirmar recebimento</div><div class="form-grid">${f('confirm_name','Nome de quem recebeu *')}<label>Perfil autorizado<select id="confirm_role"><option>Gestão da Infraestrutura</option><option>Outro condutor autorizado</option><option>Responsável pela frota</option></select></label><label class="wide">Observações da conferência<textarea id="confirm_notes"></textarea></label></div><div class="flex space"><button class="btn" onclick="confirmHandover('${id}')">Confirmar recebimento</button></div>`}`)}
+async function confirmHandover(id){let name=$('confirm_name').value.trim();if(!name)return notify('Informe quem está confirmando o recebimento.');let x=state.handovers.find(o=>o.id===id);x.confirmed=true;x.confirmedBy=name;x.confirmedRole=$('confirm_role').value;x.confirmNotes=$('confirm_notes').value;x.confirmedAt=new Date().toISOString();let v=vehicle(x.vehicleId);if(v)v.status='Disponível';await save();closeModal();render();notify('Recebimento confirmado.')}
+function reportsScreen(){$('main').innerHTML=`<div class="panel"><h2>Relatórios de inspeção</h2><div class="flex"><button class="btn secondary small" onclick="exportCSV()">Exportar checklists (CSV / Excel)</button></div><p class="help">Abra o relatório e escolha “Salvar como PDF” no diálogo de impressão do navegador.</p>${state.inspections.slice().reverse().map(i=>`<div class="card-row"><div><b>${h(i.plate)} · ${displayDate(i.date)}</b><div class="help">${h(i.type)} · ${h(i.driverName)} · ${i.failures} não conformidade(s)</div></div><button class="btn secondary small" onclick="printInspection('${i.id}')">Gerar PDF</button></div>`).join('')||'<div class="empty">Ainda não há relatórios. Conclua um checklist para gerar um.</div>'}</div>`}
+function printInspection(id){let i=state.inspections.find(x=>x.id===id);if(!i)return;let imgs=i.answers.filter(a=>i.photos?.[a.k]?.startsWith('data:image/')).map(a=>`<div style="break-inside:avoid;margin:15px 0"><b>${h(a.item)}</b><br><img src="${fleetMedia(i.photos[a.k])}" style="max-width:300px;max-height:240px"></div>`).join('');let content=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Checklist ${h(i.plate)}</title><style>body{font:13px Arial,sans-serif;padding:28px;color:#15263c}h1{color:#b51b25}table{width:100%;border-collapse:collapse}td,th{border:1px solid #c7d2e1;text-align:left;padding:7px}th{background:#f5f5f6}.bad{color:#b33939}footer{margin-top:25px;color:#65768a;font-size:11px}@media print{button{display:none}}</style></head><body><h2 style="margin:0 0 12px;color:#c90018">InfraTools · Frota</h2><h1>Frota Infra · Checklist Veicular</h1><p><b>Veículo:</b> ${h(i.plate)} &nbsp; <b>Condutor:</b> ${h(i.driverName)}<br><b>Tipo:</b> ${h(i.type)} &nbsp; <b>Data:</b> ${displayDate(i.date)} &nbsp; <b>KM:</b> ${h(i.km)} &nbsp; <b>Combustível:</b> ${h(i.fuel||'—')}%</p>${i.reason?`<p><b>Justificativa quinzenal:</b> ${h(i.reason)}</p>`:''}<table><tr><th>Categoria</th><th>Item</th><th>Resultado</th><th>Observação</th></tr>${i.answers.map(a=>`<tr><td>${h(a.section)}</td><td>${h(a.item)}</td><td class="${a.status==='Não conforme'?'bad':''}">${h(a.status)}</td><td>${h(a.note||'')}</td></tr>`).join('')}</table><p><b>Observações gerais:</b> ${h(i.notes||'Nenhuma')}</p><h3>Registro fotográfico geral</h3>${Object.entries(i.evidence||{}).map(([k,v])=>['crlv','card','cnh'].includes(k)?'':`<div style="break-inside:avoid"><b>${h(evidenceFields.find(x=>x[0]===k)?.[1]||k)}</b><br><img src="${fleetMedia(v)}" style="max-width:260px;max-height:200px"></div>`).join('')}<p>CNH (validade cadastrada): ${displayDate(i.driverSnapshot?.expiry)}. Documentos sensíveis omitidos do PDF.</p><h3>Evidências de não conformidades</h3>${imgs||'<p>Não há fotografias de avarias neste checklist.</p>'}<footer>Registro criado em ${new Date(i.createdAt).toLocaleString('pt-BR')}. Relatório de checklist veicular. Este relatório não substitui validação corporativa.</footer><button onclick="print()">Imprimir / Salvar como PDF</button></body></html>`;let w=window.open('','_blank');if(!w)return notify('Permita pop-ups para abrir o relatório.');w.document.open();w.document.write(content);w.document.close()}
+function download(name,data,type){const blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),3000)}
+function exportData(){download('frota-infra-backup-'+today()+'.json',JSON.stringify(state,null,2),'application/json');notify('Backup exportado. Guarde em local protegido. Versão visual: V2.3')}
+async function importData(e){if(fleetRevision!==0){notify('A importação inicial só está disponível com a base vazia.');return}let file=e.target.files[0];if(!file)return;try{let s=JSON.parse(await file.text());if(!Array.isArray(s.vehicles)||!Array.isArray(s.drivers)||!Array.isArray(s.inspections)||!Array.isArray(s.issues)||!Array.isArray(s.handovers))throw new Error('Formato inválido.');if(!confirm('Importar este backup para o acervo central vazio?'))return;state={...fresh(),...s,version:4};state.audit=Array.isArray(state.audit)?state.audit:[];await save();render();notify('Backup importado.')}catch(err){notify('Falha na importação: '+err.message)}}
+function openModal(content){$('overlay').innerHTML=`<div class="modalwrap" onclick="if(event.target===this)closeModal()"><div class="modal"><button class="close" onclick="closeModal()">✕</button>${content}</div></div>`}
+function closeModal(){$('overlay').innerHTML=''}
+async function imageFromInput(id,fallback){let inp=$(id),file=inp?.files?.[0];if(!file)return fallback||'';if(file.size>8*1024*1024)throw new Error('Arquivo acima de 8 MB.');if(file.type==='application/pdf'){if(file.size>3*1024*1024)throw new Error('PDF máximo: 3 MB.');return await toDataURL(file)}if(!file.type.startsWith('image/'))throw new Error('Formato de arquivo não aceito.');let data=await toDataURL(file),img=await new Promise((resolve,reject)=>{let o=new Image();o.onload=()=>resolve(o);o.onerror=reject;o.src=data});let scale=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.72)}
+function toDataURL(file){return new Promise((res,rej)=>{let reader=new FileReader();reader.onload=()=>res(reader.result);reader.onerror=rej;reader.readAsDataURL(file)})}
+const evidenceFields=[['front','Frente'],['rear','Traseira'],['left','Lateral esquerda'],['right','Lateral direita'],['odo','Hodômetro'],['interior','Interior'],['cargo','Compartimento de carga'],['tires','Pneus e rodas'],['crlv','Foto do CRLV-e'],['card','Foto do cartão com dados ocultos']];
+let draftFiles={},draftTimer=null;
+function driverSummary(){let d=driver($('i_driver')?.value);if($('driver-summary'))$('driver-summary').innerHTML=d?`<b>${h(d.name)}</b> · Categoria ${h(d.category)} · Validade ${displayDate(d.expiry)} · ${pill(...licenseStatus(d))} · CNH ${d.license||d.photo?'cadastrada':'pendente'}`:'Selecione o condutor.'}
+function priorIssues(){let id=$('i_vehicle')?.value;if($('prior-issues'))$('prior-issues').innerHTML='<h3>Pendências anteriores</h3>'+ (state.issues.filter(x=>x.vehicleId===id&&x.status!=='Resolvida').map(x=>`<div class="alert">${h(x.item)} · ${h(x.description)} · ${h(x.status)}</div>`).join('')||'<p class="help">Sem pendências abertas.</p>')}
+function scheduleDraft(){clearTimeout(draftTimer);draftTimer=setTimeout(()=>saveDraft(true),500)}
+async function saveDraft(silent=false){if(!$('i_vehicle'))return;let fields={},files={...draftFiles};try{for(const el of $('overlay').querySelectorAll('input[id],select[id],textarea[id]')){if(el.type==='file'){if(el.files[0])files[el.id]=await imageFromInput(el.id,'')}else fields[el.id]=el.value}draftFiles=files;state.inspectionDraft={fields,files};if(!silent)notify('Rascunho mantido nesta sessão.')}catch(e){if(!silent)notify('Falha ao salvar rascunho: '+e.message)}}
+function restoreDraft(id){draftFiles={};let r=state.inspectionDraft;if(!r||r.fields.i_vehicle!==id||!confirm('Existe um rascunho deste veículo. Retomar?'))return;draftFiles=r.files||{};for(const [k,v] of Object.entries(r.fields)){if($(k))$(k).value=v}for(const k of Object.keys(draftFiles)){if($(k))$(k).insertAdjacentHTML('afterend','<span class="small-muted">Foto recuperada do rascunho</span>')}inspectionTypeChanged();document.querySelectorAll('[id^="st_"]').forEach(x=>checkStatusChange(x.id.slice(3)))}
+function clearDraft(){clearTimeout(draftTimer);delete state.inspectionDraft;draftFiles={}}
+async function cancelInspection(){if(!confirm('Cancelar e descartar o rascunho deste checklist?'))return;clearDraft();closeModal()}
+function exportCSV(){let rows=[['Placa','Data','Tipo','Condutor','KM','Não conformidades'],...state.inspections.map(i=>[i.plate,i.date,i.type,i.driverName,i.km,i.failures])];let cell=x=>'"'+String(x??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';download('frota-checklists.csv','\uFEFF'+rows.map(r=>r.map(cell).join(';')).join('\r\n'),'text/csv;charset=utf-8')}
+function reviewAlert(v){return (v.reviewDate&&daysBetween(today(),v.reviewDate)<=30)||(v.reviewKm&&Number(v.reviewKm)-Number(v.km||0)<=500)}
+const qrLibrary=(()=>{const modules={"./QR8bitByte":function(module,exports,require){
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+},"./QRBitBuffer":function(module,exports,require){
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+
+	getLengthInBits : function() {
+		return this.length;
+	},
+
+	putBit : function(bit) {
+
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+},"./QRErrorCorrectLevel":function(module,exports,require){
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+},"./QRMaskPattern":function(module,exports,require){
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+},"./QRMath":function(module,exports,require){
+var QRMath = {
+
+	glog : function(n) {
+
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+
+		return QRMath.LOG_TABLE[n];
+	},
+
+	gexp : function(n) {
+
+		while (n < 0) {
+			n += 255;
+		}
+
+		while (n >= 256) {
+			n -= 255;
+		}
+
+		return QRMath.EXP_TABLE[n];
+	},
+
+	EXP_TABLE : new Array(256),
+
+	LOG_TABLE : new Array(256)
+
+};
+
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+},"./QRMode":function(module,exports,require){
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+},"./QRPolynomial":function(module,exports,require){
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+
+	getLength : function() {
+		return this.num.length;
+	},
+
+	multiply : function(e) {
+
+		var num = new Array(this.getLength() + e.getLength() - 1);
+
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+
+		return new QRPolynomial(num, 0);
+	},
+
+	mod : function(e) {
+
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+
+		var num = new Array(this.getLength() );
+
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+},"./QRRSBlock":function(module,exports,require){
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+
+	// 7
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+
+	// 10
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+
+	var list = [];
+
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );
+		}
+	}
+
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+},"./QRUtil":function(module,exports,require){
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+
+        switch (maskPattern) {
+
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0;
+        var col = 0;
+
+
+        // LEVEL1
+
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row, col + 1) &&
+                         qrCode.isDark(row, col + 2) &&
+                         qrCode.isDark(row, col + 3) &&
+                         qrCode.isDark(row, col + 4) &&
+                        !qrCode.isDark(row, col + 5) &&
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;
+    }
+
+};
+
+module.exports = QRUtil;
+
+},"./index":function(module,exports,require){
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+
+	makeImpl : function(test, maskPattern) {
+
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+
+		for (var row = 0; row < this.moduleCount; row++) {
+
+			this.modules[row] = new Array(this.moduleCount);
+
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+
+		for (var r = -1; r <= 7; r++) {
+
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+
+			for (var c = -1; c <= 7; c++) {
+
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) ||
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) ||
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}
+		}
+	},
+
+	getBestMaskPattern : function() {
+
+		var minLostPoint = 0;
+		var pattern = 0;
+
+		for (var i = 0; i < 8; i++) {
+
+			this.makeImpl(true, i);
+
+			var lostPoint = QRUtil.getLostPoint(this);
+
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+
+		return pattern;
+	},
+
+	createMovieClip : function(target_mc, instance_name, depth) {
+
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+
+			var y = row * cs;
+
+			for (var col = 0; col < this.modules[row].length; col++) {
+
+				var x = col * cs;
+				var dark = this.modules[row][col];
+
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+
+	setupPositionAdjustPattern : function() {
+
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+
+		for (var i = 0; i < pos.length; i++) {
+
+			for (var j = 0; j < pos.length; j++) {
+
+				var row = pos[i];
+				var col = pos[j];
+
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+
+				for (var r = -2; r <= 2; r++) {
+
+					for (var c = -2; c <= 2; c++) {
+
+						if (Math.abs(r) === 2 ||
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+
+	setupTypeNumber : function(test) {
+
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+
+	setupTypeInfo : function(test, maskPattern) {
+
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+
+		// vertical
+		for (var v = 0; v < 15; v++) {
+
+			mod = (!test && ( (bits >> v) & 1) === 1);
+
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+
+			mod = (!test && ( (bits >> h) & 1) === 1);
+
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+
+	},
+
+	mapData : function(data, maskPattern) {
+
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+
+			if (col === 6) col--;
+
+			while (true) {
+
+				for (var c = 0; c < 2; c++) {
+
+					if (this.modules[row][col - c] === null) {
+
+						var dark = false;
+
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+
+						if (mask) {
+							dark = !dark;
+						}
+
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+
+				row += inc;
+
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+
+	var buffer = new QRBitBuffer();
+
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" +
+            buffer.getLengthInBits() +
+            ">" +
+            totalDataCount * 8 +
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+
+		dcdata[r] = new Array(dcCount);
+
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+}};const cache={};function require(name){if(!cache[name]){const m={exports:{}};cache[name]=m;modules[name](m,m.exports,require)}return cache[name].exports}return {QR:require("./index"),level:require("./QRErrorCorrectLevel").M}})();
+
+// V2.3: identidade visual InfraTools aplicada; recursos locais, sem autenticação ou sincronização.
+function qrPayload(id){let base=state.settings?.qrBase||(/^https?:$/.test(location.protocol)?new URL('./',location.href).href:'');if(!base)return 'FROTA-INFRA:'+id;const u=new URL(base);if(!['https:','http:'].includes(u.protocol))throw Error('Endereço inválido');u.hash='veiculo='+encodeURIComponent(id);return u.href}
+function qrModal(id){let v=vehicle(id);if(!v)return;try{let payload=qrPayload(id),q=new qrLibrary.QR(-1,qrLibrary.level);q.addData(payload);q.make();let n=q.getModuleCount(),path='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))path+=`M${x+4} ${y+4}h1v1h-1z`;let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+8} ${n+8}" width="260" height="260" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="${path}" fill="black"/></svg>`;openModal(`<h2>QR Code · ${h(v.plate)}</h2><div style="text-align:center">${svg}</div><p style="overflow-wrap:anywhere">${h(payload)}</p><p class="help">${payload.startsWith('FROTA-INFRA:')?'Modo local: o código identifica o veículo, mas não abre uma página web. Configure a URL da aplicação após hospedagem.':'O link localiza o veículo se ele existir neste navegador. Não há sincronização nem autenticação real.'}</p><div class="flex"><button class="btn" id="qr_download">Baixar SVG para impressão</button><button class="btn secondary" onclick="vehicleDetail('${id}')">Voltar à ficha</button></div>`);$('qr_download').onclick=()=>download('QR-'+v.plate+'.svg',svg,'image/svg+xml')}catch(e){notify('QR indisponível: '+e.message)}}
+function openQRRoute(){const m=location.hash.match(/^#veiculo=(.+)$/);if(!m)return;try{let id=decodeURIComponent(m[1]);if(vehicle(id)){go('vehicles');vehicleDetail(id)}else notify('Veículo não encontrado nos dados deste navegador.')}catch(e){notify('Código inválido.')}}
+window.addEventListener('hashchange',openQRRoute);
+function compareModal(id){let records=state.inspections.filter(i=>i.vehicleId===id).sort((a,b)=>b.date.localeCompare(a.date)||String(b.createdAt||'').localeCompare(String(a.createdAt||'')));if(records.length<2)return notify('São necessários dois checklists do mesmo veículo.');const options=records.map(i=>({id:i.id,name:displayDate(i.date)+' · '+i.type+' · '+i.km+' km · '+String(i.id).slice(0,6)}));openModal(`<h2>Comparação fotográfica · ${h(vehicle(id).plate)}</h2><div class="form-grid"><label>Inspeção anterior<select id="cmp_a" onchange="drawCompare()">${opts(options,records[1].id)}</select></label><label>Inspeção atual<select id="cmp_b" onchange="drawCompare()">${opts(options,records[0].id)}</select></label><label>Ângulo<select id="cmp_k" onchange="drawCompare()">${evidenceFields.filter(([k])=>['front','rear','left','right','odo','interior','cargo','tires'].includes(k)).map(([k,l])=>`<option value="${h(k)}">${h(l)}</option>`).join('')}</select></label></div><div id="cmp_photos"></div><button class="btn secondary" onclick="vehicleDetail('${id}')">Voltar à ficha</button>`);drawCompare()}
+function drawCompare(){const a=$('cmp_a').value,b=$('cmp_b').value,k=$('cmp_k').value;if(!a||!b||a===b){$('cmp_photos').textContent='Selecione duas inspeções diferentes.';return}$('cmp_photos').innerHTML=`<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0">${[a,b].map((id,j)=>{let i=state.inspections.find(x=>x.id===id),p=i?.evidence?.[k];return `<div><b>${j?'Atual':'Anterior'} · ${displayDate(i?.date)}</b>${typeof p==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/i.test(p)?`<img style="width:100%;height:auto;max-height:380px;object-fit:contain;background:#eef2f6" src="${h(p)}">`:'<p class="help">Foto não disponível.</p>'}</div>`}).join('')}</div>`}
+function addDays(s,n){let d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function deadline(v){let last=lastPeriodic(v.id);if(!last)return null;let dow=new Date(last.date+'T12:00:00Z').getUTCDay();let normal=addDays(last.date,((1-dow+7)%7)||7),limit=addDays(last.date,15),ext=v.extension;return {normal,limit,due:ext?.inspectionId===last.id?limit:normal,extended:ext?.inspectionId===last.id}}
+inspectionStatus=function(v){let d=deadline(v);if(!d)return ['Sem inspeção','red'];if(today()>d.due)return ['Atrasado','red'];if(d.extended&&today()>d.normal)return ['Prazo excepcional','yellow'];if(today()===d.due)return ['Vence hoje','yellow'];return ['Em dia','green']};
+function extensionModal(id){let v=vehicle(id),d=deadline(v);if(!d)return notify('Realize o primeiro checklist periódico.');if(today()>d.normal)return notify('A extensão deve ser registrada até o prazo semanal.');openModal(`<h2>Prorrogação · ${h(v.plate)}</h2><p>Prazo semanal: ${displayDate(d.normal)} · Limite: ${displayDate(d.limit)}</p><label>Justificativa<textarea id="ext_reason" required></textarea></label><button class="btn" onclick="saveExtension('${id}')">Registrar extensão</button>`)}
+async function saveExtension(id){let v=vehicle(id),d=deadline(v),reason=$('ext_reason').value.trim();if(!reason)return notify('Informe a justificativa.');if(!d||today()>d.normal)return notify('Prazo semanal ultrapassado.');v.extension={inspectionId:lastPeriodic(id).id,reason,at:new Date().toISOString(),operator:state.settings?.localActor||'Não identificado'};await save();vehicleDetail(id);notify('Extensão registrada.')}
+const vehicleDetailBase=vehicleDetail;vehicleDetail=function(id){vehicleDetailBase(id);let v=vehicle(id),d=deadline(v);document.querySelector('#overlay .modal').insertAdjacentHTML('beforeend',`<h3 class="space">Controle V2.3</h3><p>Próximo checklist: ${d?displayDate(d.due):'Primeira inspeção pendente'}${d?.extended?' · Prorrogação: '+h(v.extension.reason):''}</p><div class="flex"><button class="btn secondary" onclick="qrModal('${id}')">QR Code</button><button class="btn secondary" onclick="compareModal('${id}')">Comparar fotos</button><button class="btn secondary" onclick="extensionModal('${id}')">Prorrogar para 15 dias</button></div>`)};
+async function saveQRBase(){let val=$('qr_base').value.trim();try{if(val){let u=new URL(val);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error();u.hash='';val=u.href}state.settings??={};state.settings.qrBase=val;await save();notify('Endereço salvo.')}catch(e){notify('Informe uma URL HTTP(S) válida.')}}
+
+</script><script src="./central.js?v=__BUILD_ID__"></script></body></html>

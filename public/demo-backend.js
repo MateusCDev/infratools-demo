@@ -1,0 +1,616 @@
+// Servidor demonstrativo em memória + localStorage para a versão de portfólio do InfraTools.
+// Intercepta apenas os endpoints fictícios definidos em config.js, mantendo todo o código
+// de produção (validações, SLA, ativos, FTTx, Frota e RBAC) executando integralmente no navegador.
+'use strict';
+
+(function (global) {
+  const STORAGE_KEY = 'infratools_demo_state_v1';
+  const PORTAL_ENDPOINT = 'https://script.google.com/macros/s/DEMO_INFRATOOLS_PORTFOLIO/exec';
+  const FLEET_ENDPOINT = 'https://script.google.com/macros/s/DEMO_INFRATOOLS_FLEET/exec';
+
+  function isoDaysFromNow(offsetDays) {
+    const d = new Date();
+    d.setHours(12, 0, 0, 0);
+    d.setDate(d.getDate() + offsetDays);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function brDate(iso) {
+    if (!iso || !/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
+    const [y, m, d] = iso.slice(0, 10).split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  function addDaysIso(iso, days) {
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + Number(days || 0));
+    return d.toISOString().slice(0, 10);
+  }
+
+  function createSeedState() {
+    const stations = [
+      { code: 'POP-SP01', name: 'POP Centro Metropolitano', criticality: 'Crítica', days: 45, duplicate: false, inactive: false, swap: false },
+      { code: 'POP-SP02', name: 'POP Zona Leste Industrial', criticality: 'Alta', days: 45, duplicate: false, inactive: false, swap: false },
+      { code: 'POP-RJ01', name: 'POP Baixada Norte', criticality: 'Alta', days: 45, duplicate: false, inactive: false, swap: false },
+      { code: 'POP-MG01', name: 'POP Vale Tecnológico', criticality: 'Média', days: 90, duplicate: false, inactive: false, swap: false },
+      { code: 'POP-PR01', name: 'POP Sul Distribuição', criticality: 'Crítica', days: 45, duplicate: false, inactive: false, swap: false },
+      { code: 'POP-SC01', name: 'POP Litoral Hub', criticality: 'Média', days: 90, duplicate: false, inactive: false, swap: false },
+      { code: 'POP-BA01', name: 'POP Nordeste Core', criticality: 'Alta', days: 45, duplicate: false, inactive: false, swap: false },
+      { code: 'POP-SW01', name: 'POP Acesso Compartilhado SWAP', criticality: 'Média', days: 90, duplicate: false, inactive: true, swap: true }
+    ];
+
+    const dSp01 = isoDaysFromNow(-11);
+    const dSp02 = isoDaysFromNow(-39);
+    const dRj01 = isoDaysFromNow(-57);
+    const dMg01 = isoDaysFromNow(-26);
+    const dPr01 = isoDaysFromNow(-50);
+    const dBa01 = isoDaysFromNow(-8);
+    const dSp01Prev = isoDaysFromNow(-56);
+
+    const inspections = [
+      {
+        id: 'DEMO-INSP-1007',
+        stationCode: 'POP-BA01',
+        station: 'POP Nordeste Core',
+        date: dBa01,
+        due: addDaysIso(dBa01, 45),
+        period: 45,
+        criticality: 'Alta',
+        score: 96,
+        nc: 1,
+        status: 'Concluída',
+        owner: 'tecnico.demo@infratools.example',
+        inspector: 'Carlos Mendes (Demo)',
+        pdfUrl: '',
+        assets: { updated: 5, created: 0, pending: 0 },
+        summary: 'Estação organizada; apenas filtro de ar-condicionado aguardando limpeza preventiva.',
+        actions: [{ item: 'Climatização · Filtro unidade 02', priority: 'Média', status: 'Programada' }]
+      },
+      {
+        id: 'DEMO-INSP-1006',
+        stationCode: 'POP-SP01',
+        station: 'POP Centro Metropolitano',
+        date: dSp01,
+        due: addDaysIso(dSp01, 45),
+        period: 45,
+        criticality: 'Crítica',
+        score: 94,
+        nc: 1,
+        status: 'Concluída',
+        owner: 'tecnico.demo@infratools.example',
+        inspector: 'Carlos Mendes (Demo)',
+        pdfUrl: '',
+        assets: { updated: 7, created: 1, pending: 1 },
+        summary: 'Redução de 3 para 1 NC após revisão do aterramento e identificação dos patch cords.',
+        actions: [{ item: 'Energia · Conferir patrimônio do retificador UR-02', priority: 'Baixa', status: 'Aberta' }]
+      },
+      {
+        id: 'DEMO-INSP-1005',
+        stationCode: 'POP-MG01',
+        station: 'POP Vale Tecnológico',
+        date: dMg01,
+        due: addDaysIso(dMg01, 90),
+        period: 90,
+        criticality: 'Média',
+        score: 100,
+        nc: 0,
+        status: 'Concluída',
+        owner: 'ana.campo@infratools.example',
+        inspector: 'Ana Paula Costa (Demo)',
+        pdfUrl: '',
+        assets: { updated: 4, created: 0, pending: 0 },
+        summary: 'Todas as medições de climatização, energia e rack dentro do padrão operacional.',
+        actions: []
+      },
+      {
+        id: 'DEMO-INSP-1004',
+        stationCode: 'POP-SP02',
+        station: 'POP Zona Leste Industrial',
+        date: dSp02,
+        due: addDaysIso(dSp02, 45),
+        period: 45,
+        criticality: 'Alta',
+        score: 84,
+        nc: 3,
+        status: 'Concluída',
+        owner: 'tecnico.demo@infratools.example',
+        inspector: 'Carlos Mendes (Demo)',
+        pdfUrl: '',
+        assets: { updated: 6, created: 0, pending: 1 },
+        summary: 'Split principal com temperatura de retorno em 29,4 °C; recomendada recarga de gás.',
+        actions: [
+          { item: 'Climatização · Split 24k BTU acima de 28 °C', priority: 'Alta', status: 'Em andamento' },
+          { item: 'Segurança · Sensor de porta sem fechamento magnético', priority: 'Média', status: 'Aberta' }
+        ]
+      },
+      {
+        id: 'DEMO-INSP-1003',
+        stationCode: 'POP-PR01',
+        station: 'POP Sul Distribuição',
+        date: dPr01,
+        due: addDaysIso(dPr01, 45),
+        period: 45,
+        criticality: 'Crítica',
+        score: 79,
+        nc: 4,
+        status: 'Concluída',
+        owner: 'ana.campo@infratools.example',
+        inspector: 'Ana Paula Costa (Demo)',
+        pdfUrl: '',
+        assets: { updated: 5, created: 0, pending: 0 },
+        summary: 'Banco de baterias VRLA com mais de 48 meses e autonomia abaixo de 3h; programar troca.',
+        actions: [{ item: 'Energia · Substituir banco VRLA 150Ah', priority: 'Crítica', status: 'Aberta' }]
+      },
+      {
+        id: 'DEMO-INSP-1002',
+        stationCode: 'POP-RJ01',
+        station: 'POP Baixada Norte',
+        date: dRj01,
+        due: addDaysIso(dRj01, 45),
+        period: 45,
+        criticality: 'Alta',
+        score: 88,
+        nc: 2,
+        status: 'Concluída',
+        owner: 'tecnico.demo@infratools.example',
+        inspector: 'Carlos Mendes (Demo)',
+        pdfUrl: '',
+        assets: { updated: 4, created: 0, pending: 0 },
+        summary: 'Retificadora operando com 1 módulo em alarme de ventilação; limpeza agendada.',
+        actions: [{ item: 'Energia · Alarme de cooler no módulo UR-03', priority: 'Alta', status: 'Aberta' }]
+      },
+      {
+        id: 'DEMO-INSP-1001',
+        stationCode: 'POP-SP01',
+        station: 'POP Centro Metropolitano',
+        date: dSp01Prev,
+        due: addDaysIso(dSp01Prev, 45),
+        period: 45,
+        criticality: 'Crítica',
+        score: 83,
+        nc: 3,
+        status: 'Concluída',
+        owner: 'tecnico.demo@infratools.example',
+        inspector: 'Carlos Mendes (Demo)',
+        pdfUrl: '',
+        assets: { updated: 6, created: 0, pending: 0 },
+        summary: 'Vistoria anterior usada como linha de base para evolução de NCs.',
+        actions: []
+      }
+    ];
+
+    const assets = [
+      { id: 'AT-001', stationCode: 'POP-SP01', station: 'POP Centro Metropolitano', category: 'OLT', equipment: 'OLT GPON/XGS-PON', maker: 'Huawei', model: 'MA5800-X17', serial: 'HW5800SP0101', assetTag: 'PAT-1001', status: 'Operacional', lastInspection: brDate(dSp01), inspectionId: 'DEMO-INSP-1006', note: '16 placas GPON ativas' },
+      { id: 'AT-002', stationCode: 'POP-SP01', station: 'POP Centro Metropolitano', category: 'Roteador', equipment: 'Roteador Borda BNG', maker: 'Huawei', model: 'NE8000 M8', serial: 'NE8KSP0102', assetTag: 'PAT-1002', status: 'Operacional', lastInspection: brDate(dSp01), inspectionId: 'DEMO-INSP-1006', note: 'Uplink 100G redundante' },
+      { id: 'AT-003', stationCode: 'POP-SP01', station: 'POP Centro Metropolitano', category: 'Switch', equipment: 'Switch Agregação L3', maker: 'Datacom', model: 'DM4370 4GT+4XS', serial: 'DM4370SP0103', assetTag: 'PAT-1003', status: 'Operacional', lastInspection: brDate(dSp01), inspectionId: 'DEMO-INSP-1006', note: '' },
+      { id: 'AT-004', stationCode: 'POP-SP01', station: 'POP Centro Metropolitano', category: 'Transmissão', equipment: 'DIO 144 FO', maker: 'Furukawa', model: 'DIO-B48 Modular', serial: '', assetTag: '', status: 'Operacional', lastInspection: brDate(dSp01), inspectionId: 'DEMO-INSP-1006', note: 'Exemplo sem série/patrimônio (Qualidade Cadastral)' },
+      { id: 'AT-005', stationCode: 'POP-SP02', station: 'POP Zona Leste Industrial', category: 'OLT', equipment: 'OLT GPON', maker: 'ZTE', model: 'C600', serial: 'ZTEC600SP0201', assetTag: 'PAT-2001', status: 'Operacional', lastInspection: brDate(dSp02), inspectionId: 'DEMO-INSP-1004', note: '' },
+      { id: 'AT-006', stationCode: 'POP-SP02', station: 'POP Zona Leste Industrial', category: 'Roteador', equipment: 'Roteador Agregação', maker: 'MikroTik', model: 'CCR2216-1G-12XS-2XQ', serial: 'MK2216SP0202', assetTag: 'PAT-2002', status: 'Atenção', lastInspection: brDate(dSp02), inspectionId: 'DEMO-INSP-1004', note: 'Temperatura interna elevada (verificar split)' },
+      { id: 'AT-007', stationCode: 'POP-SP02', station: 'POP Zona Leste Industrial', category: 'Nobreak', equipment: 'Nobreak Senoidal 3kVA', maker: 'NHS', model: 'Premium Online 3000', serial: 'NHS3000SP0203', assetTag: 'PAT-2003', status: 'Operacional', lastInspection: brDate(dSp02), inspectionId: 'DEMO-INSP-1004', note: '' },
+      { id: 'AT-008', stationCode: 'POP-RJ01', station: 'POP Baixada Norte', category: 'OLT', equipment: 'OLT GPON', maker: 'Huawei', model: 'MA5800-X7', serial: 'HW5800RJ0101', assetTag: 'PAT-3001', status: 'Operacional', lastInspection: brDate(dRj01), inspectionId: 'DEMO-INSP-1002', note: '' },
+      { id: 'AT-009', stationCode: 'POP-RJ01', station: 'POP Baixada Norte', category: 'Switch', equipment: 'Switch Core', maker: 'Cisco', model: 'NCS-540', serial: 'CS540RJ0102', assetTag: 'PAT-3002', status: 'Atenção', lastInspection: brDate(dRj01), inspectionId: 'DEMO-INSP-1002', note: 'Fonte DC-B em revisão' },
+      { id: 'AT-010', stationCode: 'POP-MG01', station: 'POP Vale Tecnológico', category: 'OLT', equipment: 'OLT GPON', maker: 'FiberHome', model: 'AN6000-7', serial: 'FH6000MG0101', assetTag: 'PAT-4001', status: 'Operacional', lastInspection: brDate(dMg01), inspectionId: 'DEMO-INSP-1005', note: '' },
+      { id: 'AT-011', stationCode: 'POP-MG01', station: 'POP Vale Tecnológico', category: 'Roteador', equipment: 'Roteador Metro', maker: 'Huawei', model: 'NE40E-X3A', serial: 'NE40MG0102', assetTag: 'PAT-4002', status: 'Operacional', lastInspection: brDate(dMg01), inspectionId: 'DEMO-INSP-1005', note: '' },
+      { id: 'AT-012', stationCode: 'POP-PR01', station: 'POP Sul Distribuição', category: 'OLT', equipment: 'OLT XGS-PON', maker: 'Nokia', model: 'ISAM FX-8', serial: 'NKFX8PR0101', assetTag: 'PAT-5001', status: 'Operacional', lastInspection: brDate(dPr01), inspectionId: 'DEMO-INSP-1003', note: '' },
+      { id: 'AT-013', stationCode: 'POP-PR01', station: 'POP Sul Distribuição', category: 'Gerador', equipment: 'GMG 40 kVA Automático', maker: 'Stemac', model: 'MWM-40KVA', serial: 'STM40PR0102', assetTag: 'PAT-5002', status: 'Crítico', lastInspection: brDate(dPr01), inspectionId: 'DEMO-INSP-1003', note: 'Falha no pré-aquecimento; manutenção corretiva aberta' },
+      { id: 'AT-014', stationCode: 'POP-SC01', station: 'POP Litoral Hub', category: 'Switch', equipment: 'Switch Distribuição', maker: 'Datacom', model: 'DM4360 4GT+4XS', serial: 'DUP-SN-9001', assetTag: 'PAT-6001', status: 'Sem status', lastInspection: brDate(isoDaysFromNow(-120)), inspectionId: '', note: 'Aguardando primeira vistoria completa' },
+      { id: 'AT-015', stationCode: 'POP-BA01', station: 'POP Nordeste Core', category: 'OLT', equipment: 'OLT GPON', maker: 'Huawei', model: 'MA5800-X15', serial: 'DUP-SN-9001', assetTag: 'PAT-7001', status: 'Operacional', lastInspection: brDate(dBa01), inspectionId: 'DEMO-INSP-1007', note: 'Exemplo de série duplicada p/ Radar de Governança' },
+      { id: 'AT-016', stationCode: 'POP-BA01', station: 'POP Nordeste Core', category: 'Segurança', equipment: 'Controladora CFTV + Acesso', maker: 'Intelbras', model: 'NVD 3316-P', serial: '', assetTag: '', status: 'Operacional', lastInspection: brDate(dBa01), inspectionId: 'DEMO-INSP-1007', note: 'Identificar etiqueta na próxima visita' }
+    ];
+
+    const batteries = [
+      { id: 'BAT-01', stationCode: 'POP-SP01', station: 'POP Centro Metropolitano', name: 'Banco LiFePO4 48V #1', tech: 'Lítio LiFePO4', maker: 'Huawei', model: 'ESM-48150B1', qty: '4', assetTag: 'PAT-B101', year: '2024', installed: '15/03/2024', ageMonths: '24', autonomy: '8.5', voltage: '48', capacity: '600', nextTest: brDate(isoDaysFromNow(40)), status: 'Operacional', lastInspection: brDate(dSp01), note: 'BMS saudável, 0 alarmes' },
+      { id: 'BAT-02', stationCode: 'POP-SP02', station: 'POP Zona Leste Industrial', name: 'Banco VRLA 48V Principal', tech: 'VRLA AGM', maker: 'Moura', model: '12MN150', qty: '4', assetTag: 'PAT-B201', year: '2023', installed: '10/06/2023', ageMonths: '34', autonomy: '4.5', voltage: '48', capacity: '150', nextTest: brDate(isoDaysFromNow(12)), status: 'Atenção', lastInspection: brDate(dSp02), note: 'Aproximando de 36 meses' },
+      { id: 'BAT-03', stationCode: 'POP-PR01', station: 'POP Sul Distribuição', name: 'Banco VRLA 48V #1', tech: 'VRLA Estacionária', maker: 'Unipower', model: 'UP12150', qty: '4', assetTag: 'PAT-B501', year: '2020', installed: '20/05/2020', ageMonths: '54', autonomy: '2.4', voltage: '48', capacity: '150', nextTest: brDate(isoDaysFromNow(-18)), status: 'Crítico', lastInspection: brDate(dPr01), note: 'Substituição recomendada — autonomia abaixo de 3h' },
+      { id: 'BAT-04', stationCode: 'POP-MG01', station: 'POP Vale Tecnológico', name: 'Banco LiFePO4 48V', tech: 'Lítio LiFePO4', maker: 'ZTE', model: 'ZXDC-48100', qty: '3', assetTag: 'PAT-B401', year: '2024', installed: '12/08/2024', ageMonths: '19', autonomy: '7.0', voltage: '48', capacity: '300', nextTest: brDate(isoDaysFromNow(65)), status: 'Operacional', lastInspection: brDate(dMg01), note: '' },
+      { id: 'BAT-05', stationCode: 'POP-BA01', station: 'POP Nordeste Core', name: 'Banco LiFePO4 48V', tech: 'Lítio LiFePO4', maker: 'Pylontech', model: 'US5000', qty: '4', assetTag: 'PAT-B701', year: '2025', installed: '10/01/2025', ageMonths: '14', autonomy: '9.0', voltage: '48', capacity: '400', nextTest: brDate(isoDaysFromNow(80)), status: 'Operacional', lastInspection: brDate(dBa01), note: '' }
+    ];
+
+    const rectifiers = [
+      { id: 'RET-01', stationCode: 'POP-SP01', station: 'POP Centro Metropolitano', maker: 'Huawei', model: 'ETP48200-C5B1', modules: '4', currentA: '145', voltageV: '53.5', ur01: 'OK', ur02: 'OK', ur03: 'OK', ur04: 'OK', lastCheck: brDate(dSp01), nextCheck: brDate(addDaysIso(dSp01, 45)), status: 'Operacional', serial: 'RET-HW-SP01', assetTag: 'PAT-R101', note: 'Redundância N+1 validada' },
+      { id: 'RET-02', stationCode: 'POP-RJ01', station: 'POP Baixada Norte', maker: 'Delta', model: 'DPR 2900B', modules: '3', currentA: '88', voltageV: '53.4', ur01: 'OK', ur02: 'OK', ur03: 'Alarme Fan', ur04: 'Vazio', lastCheck: brDate(dRj01), nextCheck: brDate(addDaysIso(dRj01, 45)), status: 'Atenção', serial: 'RET-DL-RJ01', assetTag: 'PAT-R301', note: 'Módulo UR-03 com alarme de ventilador' },
+      { id: 'RET-03', stationCode: 'POP-PR01', station: 'POP Sul Distribuição', maker: 'Eltek', model: 'Flatpack2 48/3000', modules: '4', currentA: '112', voltageV: '53.6', ur01: 'OK', ur02: 'OK', ur03: 'OK', ur04: 'OK', lastCheck: brDate(dPr01), nextCheck: brDate(addDaysIso(dPr01, 45)), status: 'Operacional', serial: 'RET-EL-PR01', assetTag: 'PAT-R501', note: '' },
+      { id: 'RET-04', stationCode: 'POP-BA01', station: 'POP Nordeste Core', maker: 'Huawei', model: 'ETP48150-B1', modules: '3', currentA: '94', voltageV: '53.5', ur01: 'OK', ur02: 'OK', ur03: 'OK', ur04: 'Vazio', lastCheck: brDate(dBa01), nextCheck: brDate(addDaysIso(dBa01, 45)), status: 'Operacional', serial: 'RET-HW-BA01', assetTag: 'PAT-R701', note: '' }
+    ];
+
+    const climate = [
+      { id: 'CLM-01', stationCode: 'POP-SP01', station: 'POP Centro Metropolitano', maker: 'Daikin', model: 'Split Inverter 30k', btus: '30000', type: 'Hi-Wall Inverter', serial: 'DK30SP01A', assetTag: 'PAT-C101', gas: 'R-410A', gasCharge: '1650', installed: '10/04/2023', currentA: '9.2', tempC: '20.8', nextMaint: brDate(isoDaysFromNow(32)), status: 'Operacional', lastInspection: brDate(dSp01), note: 'Alternância automática ativa' },
+      { id: 'CLM-02', stationCode: 'POP-SP02', station: 'POP Zona Leste Industrial', maker: 'Gree', model: 'G-Top 24000', btus: '24000', type: 'Hi-Wall Inverter', serial: 'GR24SP02A', assetTag: 'PAT-C201', gas: 'R-32', gasCharge: '1150', installed: '18/09/2022', currentA: '11.4', tempC: '29.4', nextMaint: brDate(isoDaysFromNow(-10)), status: 'Crítico', lastInspection: brDate(dSp02), note: 'Temperatura de retorno acima de 28 °C — recarga urgente' },
+      { id: 'CLM-03', stationCode: 'POP-MG01', station: 'POP Vale Tecnológico', maker: 'LG', model: 'Dual Inverter 18k', btus: '18000', type: 'Hi-Wall Inverter', serial: 'LG18MG01A', assetTag: 'PAT-C401', gas: 'R-410A', gasCharge: '980', installed: '05/02/2024', currentA: '6.1', tempC: '21.5', nextMaint: brDate(isoDaysFromNow(55)), status: 'Operacional', lastInspection: brDate(dMg01), note: '' },
+      { id: 'CLM-04', stationCode: 'POP-PR01', station: 'POP Sul Distribuição', maker: 'Carrier', model: 'XPower 24k', btus: '24000', type: 'Piso Teto', serial: 'CR24PR01A', assetTag: 'PAT-C501', gas: 'R-410A', gasCharge: '1400', installed: '12/11/2021', currentA: '8.7', tempC: '23.1', nextMaint: brDate(isoDaysFromNow(15)), status: 'Operacional', lastInspection: brDate(dPr01), note: '' },
+      { id: 'CLM-05', stationCode: 'POP-BA01', station: 'POP Nordeste Core', maker: 'Daikin', model: 'Split Inverter 24k', btus: '24000', type: 'Hi-Wall Inverter', serial: 'DK24BA01A', assetTag: 'PAT-C701', gas: 'R-32', gasCharge: '1200', installed: '22/07/2024', currentA: '7.5', tempC: '22.0', nextMaint: brDate(isoDaysFromNow(28)), status: 'Atenção', lastInspection: brDate(dBa01), note: 'Limpeza de filtro programada' }
+    ];
+
+    const recentEvents = [
+      { at: brDate(dBa01) + ' 15:40', inspectionId: 'DEMO-INSP-1007', stationCode: 'POP-BA01', tab: 'Climatização', assetId: 'CLM-05', action: 'ATUALIZADO', detail: 'Leitura de temperatura 22,0 °C e corrente 7,5 A consolidada' },
+      { at: brDate(dSp01) + ' 11:15', inspectionId: 'DEMO-INSP-1006', stationCode: 'POP-SP01', tab: 'Ativos', assetId: 'AT-001', action: 'CONFERIDO', detail: 'OLT MA5800-X17 confirmada na etiqueta' },
+      { at: brDate(dSp01) + ' 11:15', inspectionId: 'DEMO-INSP-1006', stationCode: 'POP-SP01', tab: 'Retificadores', assetId: 'RET-01', action: 'PENDENCIA', detail: 'Divergência de patrimônio informada em campo para conferência da Gestão' },
+      { at: brDate(dSp02) + ' 16:02', inspectionId: 'DEMO-INSP-1004', stationCode: 'POP-SP02', tab: 'Climatização', assetId: 'CLM-02', action: 'ALERTA', detail: 'Temperatura de retorno em 29,4 °C — status alterado para Crítico' }
+    ];
+
+    const users = [
+      { email: 'gestor.demo@infratools.example', role: 'GESTAO', active: true, token: 'DEMO-GESTAO-2026', managed: true },
+      { email: 'tecnico.demo@infratools.example', role: 'OPERACAO', active: true, token: 'DEMO-TECNICO-2026', managed: false },
+      { email: 'ana.campo@infratools.example', role: 'OPERACAO', active: true, token: 'DEMO-ANA-2026', managed: false }
+    ];
+
+    const fleetState = {
+      version: 4,
+      settings: { weeklyDay: 1 },
+      vehicles: [
+        { id: 'v1', plate: 'ABC-1D23', model: 'Fiat Fiorino Endurance 1.4', year: 2023, km: 48200, status: 'Em uso', sector: 'Manutenção POPs', fuel: 'Flex', crlvExpiry: isoDaysFromNow(140) },
+        { id: 'v2', plate: 'DEF-4G56', model: 'Fiat Strada Freedom Cab. Dupla', year: 2024, km: 22950, status: 'Em uso', sector: 'Construção FTTx', fuel: 'Flex', crlvExpiry: isoDaysFromNow(210) },
+        { id: 'v3', plate: 'GHI-7J89', model: 'Toyota Hilux 4x4 Diesel', year: 2022, km: 79400, status: 'Em manutenção', sector: 'Backbone Rural', fuel: 'Diesel', crlvExpiry: isoDaysFromNow(95) },
+        { id: 'v4', plate: 'JKL-0M12', model: 'VW Saveiro Robust', year: 2023, km: 35610, status: 'Disponível', sector: 'Infraestrutura', fuel: 'Flex', crlvExpiry: isoDaysFromNow(165) }
+      ],
+      drivers: [
+        { id: 'd1', name: 'Carlos Mendes (Demo)', cpf: '000.111.222-33', cnh: '01234567890', category: 'B', expiry: isoDaysFromNow(310), phone: '(11) 99999-0101', active: true },
+        { id: 'd2', name: 'Ana Paula Costa (Demo)', cpf: '000.222.333-44', cnh: '09876543210', category: 'AB', expiry: isoDaysFromNow(18), phone: '(11) 99999-0202', active: true },
+        { id: 'd3', name: 'Rafael Oliveira (Demo)', cpf: '000.333.444-55', cnh: '05556667778', category: 'D', expiry: isoDaysFromNow(420), phone: '(11) 99999-0303', active: true }
+      ],
+      inspections: [
+        {
+          id: 'fi1', vehicleId: 'v1', plate: 'ABC-1D23', driverId: 'd1', driverName: 'Carlos Mendes (Demo)',
+          type: 'Semanal', date: isoDaysFromNow(-3), km: 48200, fuel: 75,
+          answers: [
+            { section: 'Pneus e rodas', item: 'Pneus dianteiros', status: 'Conforme', note: '' },
+            { section: 'Segurança e mecânica', item: 'Freios', status: 'Conforme', note: '' },
+            { section: 'Equipamentos e documentos', item: 'Fixação de escadas e carga', status: 'Conforme', note: '' }
+          ],
+          notes: 'Veículo pronto para rotas de inspeção preventiva.', createdAt: new Date(Date.now() - 3 * 86400000).toISOString()
+        },
+        {
+          id: 'fi2', vehicleId: 'v3', plate: 'GHI-7J89', driverId: 'd3', driverName: 'Rafael Oliveira (Demo)',
+          type: 'Semanal', date: isoDaysFromNow(-9), km: 79400, fuel: 50,
+          answers: [
+            { section: 'Pneus e rodas', item: 'Pneus traseiros', status: 'Não conforme', note: 'Desgaste irregular — encaminhado para alinhamento e troca' },
+            { section: 'Iluminação', item: 'Faróis', status: 'Conforme', note: '' }
+          ],
+          notes: 'Encaminhada à oficina para revisão de 80.000 km.', createdAt: new Date(Date.now() - 9 * 86400000).toISOString()
+        }
+      ],
+      issues: [
+        { id: 'iss1', vehicleId: 'v3', plate: 'GHI-7J89', date: isoDaysFromNow(-9), title: 'Troca de pneus traseiros + revisão 80k km', severity: 'Alta', status: 'Em manutenção', note: 'Previsão de liberação em 48h.' },
+        { id: 'iss2', vehicleId: 'v2', plate: 'DEF-4G56', date: isoDaysFromNow(-4), title: 'Lâmpada de freio direita queimada', severity: 'Média', status: 'Aberta', note: 'Reposição em estoque.' }
+      ],
+      handovers: [
+        { id: 'ho1', vehicleId: 'v1', plate: 'ABC-1D23', driverId: 'd1', driverName: 'Carlos Mendes (Demo)', type: 'Entrega', date: isoDaysFromNow(-14), km: 47120, notes: 'Entrega com kit de escada isolada e cones.' }
+      ],
+      audit: [
+        { at: new Date(Date.now() - 3 * 86400000).toISOString(), actor: 'gestor.demo@infratools.example', summary: 'Carga inicial do ambiente demonstrativo' }
+      ]
+    };
+
+    return {
+      stations,
+      inspections,
+      assets,
+      batteries,
+      rectifiers,
+      climate,
+      recentEvents,
+      users,
+      fleetRevision: 1,
+      fleetState
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = global.localStorage?.getItem(STORAGE_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) {}
+    const seed = createSeedState();
+    saveState(seed);
+    return seed;
+  }
+
+  function saveState(st) {
+    try {
+      global.localStorage?.setItem(STORAGE_KEY, JSON.stringify(st));
+    } catch (_) {}
+  }
+
+  function isSwapStation(station) {
+    return Boolean(station?.swap || /\bSWAP\b/i.test(String(station?.name || '') + ' ' + String(station?.code || '')));
+  }
+
+  function findUser(st, token) {
+    const clean = String(token || '').trim();
+    const u = st.users.find(item => item.token === clean && item.active);
+    return u ? { email: u.email, role: u.role } : null;
+  }
+
+  function buildDashboardSummary(st, user) {
+    const visible = user.role === 'GESTAO'
+      ? st.inspections
+      : st.inspections.filter(i => i.owner === user.email);
+    const latestMap = new Map();
+    for (const item of st.inspections) {
+      if (!latestMap.has(item.stationCode) || item.date > latestMap.get(item.stationCode).date) {
+        latestMap.set(item.stationCode, {
+          stationCode: item.stationCode,
+          station: item.station,
+          date: item.date,
+          due: item.due,
+          period: item.period,
+          criticality: item.criticality,
+          score: item.score,
+          nc: item.nc
+        });
+      }
+    }
+    return {
+      summary: {
+        total: visible.length,
+        nc: visible.reduce((sum, i) => sum + (Number(i.nc) || 0), 0),
+        latest: [...latestMap.values()]
+      },
+      items: visible,
+      nextCursor: null
+    };
+  }
+
+  function handlePortalAction(payload) {
+    const st = loadState();
+    const user = findUser(st, payload.token);
+    if (!user) return { ok: false, code: 'AUTH', error: 'Chave inválida no modo demo. Use os botões de acesso rápido (Gestor ou Técnico).' };
+
+    const action = String(payload.action || '');
+    const capabilities = {
+      jobs: false,
+      photos: false,
+      summary: true,
+      assetsSync: true,
+      assetIssues: true,
+      accessAdmin: true,
+      assetsDashboard: true,
+      stationInventory: true,
+      weeklyEmail: true
+    };
+
+    if (action === 'session') {
+      return {
+        ok: true,
+        user,
+        capabilities,
+        stations: payload.includeStations ? st.stations : undefined
+      };
+    }
+
+    if (action === 'stations') {
+      return { ok: true, stations: st.stations };
+    }
+
+    if (action === 'dashboard' || action === 'list') {
+      return { ok: true, ...buildDashboardSummary(st, user) };
+    }
+
+    if (action === 'assetsDashboard') {
+      if (user.role !== 'GESTAO') return { ok: false, error: 'Dashboard de ativos disponível para o perfil Gestão.' };
+      return {
+        ok: true,
+        assets: st.assets,
+        batteries: st.batteries,
+        rectifiers: st.rectifiers,
+        climate: st.climate,
+        recentEvents: st.recentEvents,
+        refreshedAt: new Date().toISOString()
+      };
+    }
+
+    if (action === 'stationInventory') {
+      const code = String(payload.stationCode || '').trim();
+      const station = st.stations.find(s => s.code === code && !s.inactive && !s.duplicate && !isSwapStation(s));
+      if (!station) return { ok: false, error: 'Selecione um POP elegível (POPs SWAP ficam fora do escopo).' };
+      const equipment = st.assets
+        .filter(a => a.stationCode === code && a.status !== 'Inativo')
+        .map(a => ({
+          centralId: a.id, tipo: a.equipment || a.category, fabricante: a.maker,
+          modelo: a.model, serie: a.serial, patrimonio: a.assetTag, estado: a.status, observacao: a.note
+        }));
+      const climatizadores = st.climate
+        .filter(c => c.stationCode === code)
+        .map(c => ({
+          centralId: c.id, marca: c.maker, modelo: c.model, capacidade: c.btus,
+          tipo: c.type, serie: c.serial, gas: c.gas, cargaGas: c.gasCharge, instalacao: c.installed
+        }));
+      const retificadoras = st.rectifiers
+        .filter(r => r.stationCode === code)
+        .map(r => ({
+          centralId: r.id, fabricante: r.maker, modelo: r.model, urInstaladas: r.modules,
+          capacidadeCC: r.currentA, tensao: r.voltageV, serie: r.serial, patrimonio: r.assetTag, observacao: r.note
+        }));
+      const bancos = st.batteries
+        .filter(b => b.stationCode === code)
+        .map(b => ({
+          centralId: b.id, identificacao: b.name || b.model, tecnologia: b.tech, fabricante: b.maker,
+          modelo: b.model, quantidade: Number(b.qty) || 0, autonomiaHoras: b.autonomy,
+          tensao: b.voltage, capacidade: b.capacity, patrimonio: b.assetTag, observacao: b.note
+        }));
+      return { ok: true, stationCode: code, stationName: station.name, equipment, climatizadores, retificadoras, bancos };
+    }
+
+    if (action === 'stationTransceivers') {
+      const code = String(payload.stationCode || '').trim();
+      return {
+        ok: true,
+        transceivers: [
+          { centralId: 'TRX-' + code + '-1', tipo: 'SFP+ 10G LR', fabricante: 'Huawei', modelo: 'OSX010000', serie: 'TRX' + code.replace(/\W/g, '') + '01', porta: 'XGigabit 0/0/1', estado: 'Operacional' }
+        ]
+      };
+    }
+
+    if (action === 'submit') {
+      const rec = payload.record || {};
+      const station = st.stations.find(s => s.code === String(rec.codigoPop || '').trim());
+      if (!station) return { ok: false, error: 'POP não encontrado no cadastro demonstrativo.' };
+      if (isSwapStation(station)) return { ok: false, error: 'POPs do tipo SWAP estão fora do escopo de inspeções preventivas.' };
+      if (station.inactive) return { ok: false, error: 'Este POP foi retirado da programação de inspeções.' };
+
+      const dateIso = String(rec.data || isoDaysFromNow(0)).slice(0, 10);
+      const answers = Object.values(rec.checklist || {});
+      const ncCount = answers.filter(a => a?.status === 'NC').length;
+      const cCount = answers.filter(a => a?.status === 'C').length;
+      const denom = cCount + ncCount;
+      const score = denom > 0 ? Math.round((cCount / denom) * 100) : 100;
+      const newId = rec.id || ('DEMO-INSP-' + Date.now().toString().slice(-5));
+      const existingIdx = st.inspections.findIndex(i => i.id === newId);
+      const entry = {
+        id: newId,
+        stationCode: station.code,
+        station: station.name,
+        date: dateIso,
+        due: addDaysIso(dateIso, station.days),
+        period: station.days,
+        criticality: station.criticality,
+        score,
+        nc: ncCount,
+        status: 'Concluída',
+        owner: user.email,
+        inspector: rec.tecnico || user.email,
+        pdfUrl: '',
+        assets: { updated: (rec.inventory || []).length, created: 0, pending: 0 },
+        summary: rec.sintese || 'Inspeção registrada no modo demonstrativo.',
+        actions: rec.actions || []
+      };
+      if (existingIdx >= 0) st.inspections[existingIdx] = entry;
+      else st.inspections.unshift(entry);
+      st.recentEvents.unshift({
+        at: brDate(dateIso) + ' ' + new Date().toTimeString().slice(0, 5),
+        inspectionId: newId,
+        stationCode: station.code,
+        tab: 'Inspeções',
+        assetId: '-',
+        action: 'CONSOLIDADO',
+        detail: `Vistoria demo enviada (${score}% conformidade, ${ncCount} NC)`
+      });
+      saveState(st);
+      return {
+        ok: true,
+        id: newId,
+        revision: (Number(rec.syncRevision) || 0) + 1,
+        scheduleDueDate: entry.due,
+        schedulePeriod: station.days,
+        assets: entry.assets
+      };
+    }
+
+    if (action === 'users') {
+      if (user.role !== 'GESTAO') return { ok: false, error: 'Apenas Gestão pode consultar acessos.' };
+      return {
+        ok: true,
+        users: st.users.map(u => ({ email: u.email, role: u.role, active: u.active, managed: u.managed }))
+      };
+    }
+
+    if (action === 'manageOperator') {
+      if (user.role !== 'GESTAO') return { ok: false, error: 'Apenas Gestão pode administrar operadores.' };
+      const email = String(payload.email || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) return { ok: false, error: 'Informe um e-mail válido.' };
+      const op = String(payload.operation || 'issue');
+      let target = st.users.find(u => u.email === email);
+      if (target?.managed) return { ok: false, error: 'Contas gerenciais não podem ser alteradas nesta tela.' };
+      if (op === 'deactivate') {
+        if (!target) return { ok: false, error: 'Operador não encontrado.' };
+        target.active = false;
+        saveState(st);
+        return { ok: true, user: { email: target.email, role: target.role, active: false } };
+      }
+      const token = 'DEMO-OP-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+      if (target) {
+        target.active = true;
+        target.token = token;
+      } else {
+        target = { email, role: 'OPERACAO', active: true, token, managed: false };
+        st.users.push(target);
+      }
+      saveState(st);
+      return { ok: true, token, user: { email: target.email, role: target.role, active: true } };
+    }
+
+    if (action === 'sendWeeklySummary') {
+      if (user.role !== 'GESTAO') return { ok: false, error: 'Apenas Gestão pode enviar o resumo semanal.' };
+      return {
+        ok: true,
+        sent: 1,
+        recipients: [user.email],
+        message: 'Simulação concluída: no ambiente real, o Apps Script envia este relatório HTML por e-mail para todos os gestores ativos.'
+      };
+    }
+
+    if (action === 'assetIssues' || action === 'inspectionAssets') {
+      return {
+        ok: true,
+        issues: [],
+        items: st.assets.filter(a => !payload.stationCode || a.stationCode === payload.stationCode)
+      };
+    }
+
+    if (action === 'pdf' || action === 'regeneratePdf') {
+      return { ok: false, error: 'No modo Demo, use "Baixar resumo PDF" no Dashboard ou "Gerar PDF" dentro da vistoria para testar a geração 100% no navegador.' };
+    }
+
+    return { ok: true };
+  }
+
+  function handleFleetAction(payload) {
+    const st = loadState();
+    const user = findUser(st, payload.token);
+    if (!user || user.role !== 'GESTAO') {
+      return { ok: false, code: 'AUTH', error: 'Acesso à Frota restrito ao perfil Gestão.' };
+    }
+    const action = String(payload.action || '');
+    if (action === 'session') return { ok: true, user };
+    if (action === 'fleetLoad') {
+      return { ok: true, version: st.fleetRevision, state: st.fleetState };
+    }
+    if (action === 'fleetSave') {
+      st.fleetRevision += 1;
+      const incoming = payload.state || {};
+      const audit = [
+        { at: new Date().toISOString(), actor: user.email, summary: 'Atualização salva no ambiente demonstrativo' },
+        ...(st.fleetState.audit || []).slice(0, 29)
+      ];
+      st.fleetState = { ...st.fleetState, ...incoming, audit };
+      saveState(st);
+      return { ok: true, version: st.fleetRevision, audit };
+    }
+    return { ok: true };
+  }
+
+  function handleDemoRpc(url, payload) {
+    if (url === FLEET_ENDPOINT) return handleFleetAction(payload);
+    if (url === PORTAL_ENDPOINT) return handlePortalAction(payload);
+    return null;
+  }
+
+  if (typeof global.fetch === 'function') {
+    const nativeFetch = global.fetch.bind(global);
+    global.fetch = async function demoFetch(resource, init) {
+      const url = typeof resource === 'string' ? resource : resource?.url || '';
+      if (url === PORTAL_ENDPOINT || url === FLEET_ENDPOINT) {
+        let payload = {};
+        try { payload = JSON.parse(init?.body || '{}'); } catch (_) {}
+        const result = handleDemoRpc(url, payload);
+        return new Response(JSON.stringify(result), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
+      return nativeFetch(resource, init);
+    };
+  }
+
+  global.INFRATOOLS_DEMO_BACKEND = {
+    PORTAL_ENDPOINT,
+    FLEET_ENDPOINT,
+    handleDemoRpc,
+    createSeedState,
+    reset() {
+      const seed = createSeedState();
+      saveState(seed);
+      return seed;
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

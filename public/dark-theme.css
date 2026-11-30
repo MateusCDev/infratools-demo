@@ -1,0 +1,398 @@
+/* Modo Escuro unificado VOANET — carregado por último em Portal, Inspeções, Ativos, FTTx e Frota (WCAG AA) */
+html[data-theme="dark"] {
+  --portal-ink: #eaf1fb;
+  --portal-muted: #a9b7cc;
+  --portal-red: #e0354b;
+  --portal-red-dark: #ff7a8b;
+  --portal-red-soft: rgba(224, 53, 75, .22);
+  --portal-bg: #0e1521;
+  --portal-line: #27354b;
+  --portal-surface: #162030;
+  --portal-shadow: 0 2px 6px rgba(0, 0, 0, .38), 0 10px 28px rgba(0, 0, 0, .30);
+
+  --ink: #eaf1fb;
+  --muted: #a9b7cc;
+  --line: #27354b;
+  --bg: #0e1521;
+  --surface: #162030;
+  --card: #162030;
+  --nav: #111927;
+  --red: #e0354b;
+  --red-d: #ff7a8b;
+  --accent: #e0354b;
+  --green: #4ade80;
+  --amber: #fbbf24;
+  --blue: #60a5fa;
+  --success: #4ade80;
+  --warn: #fbbf24;
+  --danger: #fb7185;
+  --shadow: 0 4px 20px rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body,
+html[data-theme="dark"] body.portal-inspections,
+html[data-theme="dark"] body.portal-fleet {
+  --ink: var(--portal-ink);
+  --muted: var(--portal-muted);
+  --line: var(--portal-line);
+  --bg: var(--portal-bg);
+  --red: var(--portal-red);
+  --red-d: var(--portal-red-dark);
+  --accent: var(--portal-red);
+  background: var(--portal-bg);
+  color: var(--portal-ink);
+}
+
+/* Superfícies principais (todos os módulos) */
+html[data-theme="dark"] .portal-login {
+  background: radial-gradient(ellipse at 16% 8%, rgba(224, 53, 75, .14), transparent 52%), var(--portal-bg);
+}
+html[data-theme="dark"] .portal-header,
+html[data-theme="dark"] .portal-login-card,
+html[data-theme="dark"] .portal-profile,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .sidebar,
+html[data-theme="dark"] .portal-fleet .sidebar,
+html[data-theme="dark"] .portal-fleet .top,
+html[data-theme="dark"] .portal-fleet .panel,
+html[data-theme="dark"] .portal-fleet .metric,
+html[data-theme="dark"] .portal-fleet .modal,
+html[data-theme="dark"] .stat,
+html[data-theme="dark"] .portal-inspections .home-tile,
+html[data-theme="dark"] .home-tile,
+html[data-theme="dark"] .schedule-stat,
+html[data-theme="dark"] .unit-block,
+html[data-theme="dark"] .overview-module,
+html[data-theme="dark"] .overview-activity,
+html[data-theme="dark"] .overview-gov-bar,
+html[data-theme="dark"] .overview-guide-card,
+html[data-theme="dark"] .history-record,
+html[data-theme="dark"] .asset-issues-dialog,
+html[data-theme="dark"] .asset-review-dialog > .card-head,
+html[data-theme="dark"] .asset-review-dialog .asset-review-group,
+html[data-theme="dark"] .inspection-review-panel .asset-adjustment[open],
+html[data-theme="dark"] .inspection-kpi,
+html[data-theme="dark"] .inspection-schedule-row,
+html[data-theme="dark"] .ad-kpi,
+html[data-theme="dark"] .ad-filters-card,
+html[data-theme="dark"] .ad-panel,
+html[data-theme="dark"] .ad-table-card,
+html[data-theme="dark"] .ad-dialog,
+html[data-theme="dark"] .portal-help-dialog,
+html[data-theme="dark"] .fttx-shell .fttx-overview,
+html[data-theme="dark"] .fttx-shell .fttx-overview div,
+html[data-theme="dark"] .fttx-overview div,
+html[data-theme="dark"] .fttx-wizard,
+html[data-theme="dark"] .fttx-panel,
+html[data-theme="dark"] .fttx-extras-list li,
+html[data-theme="dark"] .fttx-scenario-list li,
+html[data-theme="dark"] .fttx-optical-result,
+html[data-theme="dark"] .v22-bat {
+  background: var(--portal-surface);
+  border-color: var(--portal-line);
+  color: var(--portal-ink);
+}
+
+/* Superfícies elevadas / secundárias */
+html[data-theme="dark"] .fttx-shell {
+  --fttx-control-border: #334661;
+  --fttx-panel-tint: #1b273a;
+}
+html[data-theme="dark"] .fttx-shell .fttx-overview div:last-child,
+html[data-theme="dark"] .fttx-overview div:last-child {
+  background: #231926;
+}
+html[data-theme="dark"] .history-section,
+html[data-theme="dark"] .history-record-facts,
+html[data-theme="dark"] .asset-review-dialog,
+html[data-theme="dark"] .asset-review-dialog .asset-adjustment,
+html[data-theme="dark"] .overview-stats div,
+html[data-theme="dark"] .sla-pill,
+html[data-theme="dark"] .overview-sla-list li,
+html[data-theme="dark"] .overview-steps-list li,
+html[data-theme="dark"] .login-help-box,
+html[data-theme="dark"] .battery-unit,
+html[data-theme="dark"] .inline-evidence,
+html[data-theme="dark"] .file-uploader,
+html[data-theme="dark"] .v22-confirm,
+html[data-theme="dark"] .ad-dialog-head,
+html[data-theme="dark"] .ad-detail-grid div,
+html[data-theme="dark"] .ad-empty,
+html[data-theme="dark"] .ad-tech-bar,
+html[data-theme="dark"] .portal-fleet .empty,
+html[data-theme="dark"] .portal-fleet .muted-bg,
+html[data-theme="dark"] .portal-fleet .section-label,
+html[data-theme="dark"] .portal-fleet .fleet-vehicle-facts,
+html[data-theme="dark"] .fttx-cost-summary:not(:empty) {
+  background: #1b273a;
+  border-color: var(--portal-line);
+  color: var(--portal-ink);
+}
+
+/* Estados hover e navegação */
+html[data-theme="dark"] .portal-tabs a:hover,
+html[data-theme="dark"] .central-navigation .btn:hover,
+html[data-theme="dark"] .fleet-dashboard-links button:hover {
+  background: #1f2e45;
+  color: #fff;
+}
+html[data-theme="dark"] .overview-module:hover,
+html[data-theme="dark"] .portal-inspections .home-tile:hover,
+html[data-theme="dark"] .home-tile:hover,
+html[data-theme="dark"] .home-tile:focus-visible {
+  background: #1f2e45;
+  border-color: #4c6487;
+}
+html[data-theme="dark"] .nav-btn,
+html[data-theme="dark"] .portal-fleet .nav button {
+  color: #c4d1e3;
+}
+html[data-theme="dark"] .nav-btn:hover,
+html[data-theme="dark"] .portal-fleet .nav button:hover {
+  background: #1f2e45;
+  color: #fff;
+}
+html[data-theme="dark"] .nav-btn.active,
+html[data-theme="dark"] .portal-fleet .nav button.active {
+  background: var(--portal-red-soft);
+  color: var(--portal-red-dark);
+}
+html[data-theme="dark"] .n { background: #22324a; color: #d5e0f0; }
+html[data-theme="dark"] .nav-btn.active .n { background: rgba(224, 53, 75, .32); color: #fff; }
+html[data-theme="dark"] .fttx-wizard .fttx-navigation .btn[aria-current="step"] {
+  border-color: #8f2d3c;
+  background: var(--portal-red-soft);
+  color: var(--portal-red-dark);
+}
+html[data-theme="dark"] .fttx-wizard .fttx-navigation .btn[aria-current="step"] span {
+  background: var(--portal-red);
+  color: #fff;
+}
+
+/* Tipografia, labels e divisores */
+html[data-theme="dark"] label,
+html[data-theme="dark"] .field label,
+html[data-theme="dark"] .section-name,
+html[data-theme="dark"] .v22-small,
+html[data-theme="dark"] .tile-copy small,
+html[data-theme="dark"] .footer,
+html[data-theme="dark"] .portal-fleet .empty {
+  color: var(--portal-muted);
+}
+html[data-theme="dark"] .schedule-home-stat strong,
+html[data-theme="dark"] .tile-copy strong,
+html[data-theme="dark"] .portal-inspections .home-tile,
+html[data-theme="dark"] .portal-fleet .empty b,
+html[data-theme="dark"] .portal-fleet .top h1,
+html[data-theme="dark"] .portal-fleet .metric strong {
+  color: var(--portal-ink);
+}
+html[data-theme="dark"] .portal-fleet .top.fleet-hero {
+  background: radial-gradient(ellipse at 100% 0%, #55283d, transparent 66%), #1c2638;
+  border-color: #2f405a;
+  color: #fff;
+}
+html[data-theme="dark"] .portal-fleet .top.fleet-hero h1 { color: #fff; }
+html[data-theme="dark"] .portal-fleet .fleet-hero .btn { background: #fff; color: #9d1124; border-color: #fff; }
+html[data-theme="dark"] .tile-icon { background: var(--portal-red-soft); color: var(--portal-red-dark); }
+html[data-theme="dark"] .progress,
+html[data-theme="dark"] .portal-fleet .bar { background: #24334a; }
+html[data-theme="dark"] .checkrow,
+html[data-theme="dark"] .portal-fleet .check-row { border-color: var(--portal-line); }
+html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .evidence-upload,
+html[data-theme="dark"] .portal-fleet .close,
+html[data-theme="dark"] .portal-fleet .tabs button {
+  background: #202f46;
+  border-color: #344966;
+  color: var(--portal-ink);
+}
+html[data-theme="dark"] .portal-fleet .tabs button.active {
+  background: var(--portal-red);
+  border-color: var(--portal-red);
+  color: #fff;
+}
+
+/* Inputs, selects e textareas */
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: #0f1826 !important;
+  color: var(--portal-ink) !important;
+  border-color: #334661 !important;
+}
+html[data-theme="dark"] input:disabled,
+html[data-theme="dark"] select:disabled {
+  background: #172233 !important;
+  color: #7c8da6 !important;
+}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #7d8fa8 !important;
+}
+html[data-theme="dark"] .checkrow select.nc,
+html[data-theme="dark"] .checkrow textarea.nc-note-required {
+  background: #2d1820 !important;
+  border-color: #9e3545 !important;
+}
+
+/* Botões */
+html[data-theme="dark"] .btn,
+html[data-theme="dark"] .portal-fleet .btn.secondary {
+  background: #1f2d42;
+  color: var(--portal-ink);
+  border-color: #354966;
+}
+html[data-theme="dark"] .btn:hover,
+html[data-theme="dark"] .portal-fleet .btn.secondary:hover {
+  background: #283a54;
+  border-color: #4b6589;
+  color: #fff;
+}
+html[data-theme="dark"] .btn.primary,
+html[data-theme="dark"] .portal-fleet .btn:not(.secondary):not(.danger) {
+  background: #c81e34;
+  border-color: #c81e34;
+  color: #fff;
+}
+html[data-theme="dark"] .btn.primary:hover,
+html[data-theme="dark"] .portal-fleet .btn:not(.secondary):not(.danger):hover {
+  background: #e02941;
+  border-color: #e02941;
+}
+html[data-theme="dark"] .btn.danger,
+html[data-theme="dark"] .portal-fleet .btn.danger {
+  color: #ff8a97;
+  border-color: #6b2934;
+  background: rgba(224, 53, 75, .14);
+}
+html[data-theme="dark"] .home-hero .btn { background: #fff; color: #9d1124; border-color: #fff; }
+html[data-theme="dark"] .ad-header .btn { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .28); }
+html[data-theme="dark"] .ad-header .btn.primary { background: #c81e34; border-color: #c81e34; color: #fff; }
+
+/* Tabelas */
+html[data-theme="dark"] .portal-inspections .data-table th,
+html[data-theme="dark"] .data-table th,
+html[data-theme="dark"] .ad-table th,
+html[data-theme="dark"] .portal-fleet th {
+  background: #1d2b40;
+  color: #d4e0f0;
+  border-bottom-color: var(--portal-line);
+}
+html[data-theme="dark"] .data-table td,
+html[data-theme="dark"] .ad-table td,
+html[data-theme="dark"] .portal-fleet td {
+  border-bottom-color: var(--portal-line);
+  color: var(--portal-ink);
+}
+html[data-theme="dark"] .portal-inspections .data-table tbody tr:hover,
+html[data-theme="dark"] .data-table tbody tr:hover,
+html[data-theme="dark"] .ad-table tbody tr:hover,
+html[data-theme="dark"] .portal-fleet tbody tr:hover {
+  background: #1d2b40;
+}
+
+/* Alertas, banners, pills e KPIs (contraste WCAG AA >= 4.5:1) */
+html[data-theme="dark"] .notice,
+html[data-theme="dark"] .v22-alert,
+html[data-theme="dark"] .fttx-alert,
+html[data-theme="dark"] .fttx-warning-box,
+html[data-theme="dark"] .fttx-optical-warn,
+html[data-theme="dark"] .validation-item-warning,
+html[data-theme="dark"] .inspection-sync-error,
+html[data-theme="dark"] .portal-fleet .banner,
+html[data-theme="dark"] .portal-fleet .alert {
+  background: #2f2411;
+  border-color: #70531b;
+  color: #fcd68a;
+}
+html[data-theme="dark"] .v22-note,
+html[data-theme="dark"] .portal-fleet .banner.blue {
+  background: #14253d;
+  border-color: #294c7a;
+  color: #cfe3ff;
+}
+html[data-theme="dark"] .subtle,
+html[data-theme="dark"] .validation-item-error,
+html[data-theme="dark"] .fttx-optical-fail {
+  background: #30171f;
+  border-color: #7c2a3a;
+  color: #ffb3be;
+}
+html[data-theme="dark"] .validation-item-ok,
+html[data-theme="dark"] .fttx-optical-ok,
+html[data-theme="dark"] .v22-occupancy,
+html[data-theme="dark"] .fttx-ports-pill {
+  background: #122c22;
+  border-color: #216648;
+  color: #86efac;
+}
+html[data-theme="dark"] .tag,
+html[data-theme="dark"] .portal-fleet .pill,
+html[data-theme="dark"] .schedule-gray.schedule-chip,
+html[data-theme="dark"] .inspection-due-neutral,
+html[data-theme="dark"] .ad-pill-inact,
+html[data-theme="dark"] .history-trend-same {
+  background: #253449;
+  color: #d2deee;
+}
+html[data-theme="dark"] .tag.green,
+html[data-theme="dark"] .portal-fleet .pill.green,
+html[data-theme="dark"] .schedule-green.schedule-chip,
+html[data-theme="dark"] .inspection-due-current,
+html[data-theme="dark"] .ad-pill-ok,
+html[data-theme="dark"] .history-trend-down {
+  background: #123324;
+  color: #6ee7b7;
+}
+html[data-theme="dark"] .tag.amber,
+html[data-theme="dark"] .portal-fleet .pill.yellow,
+html[data-theme="dark"] .schedule-yellow.schedule-chip,
+html[data-theme="dark"] .inspection-due-soon,
+html[data-theme="dark"] .ad-pill-warn,
+html[data-theme="dark"] .sla-tag-soon,
+html[data-theme="dark"] .history-badge-pending {
+  background: #38280e;
+  color: #fcd34d;
+}
+html[data-theme="dark"] .tag.red,
+html[data-theme="dark"] .portal-fleet .pill.red,
+html[data-theme="dark"] .schedule-red.schedule-chip,
+html[data-theme="dark"] .inspection-due-overdue,
+html[data-theme="dark"] .ad-pill-crit,
+html[data-theme="dark"] .sla-tag-overdue,
+html[data-theme="dark"] .history-trend-up {
+  background: #3b1720;
+  color: #fda4af;
+}
+html[data-theme="dark"] .ad-pill-info,
+html[data-theme="dark"] .portal-fleet .pill.blue { background: #142c4c; color: #93c5fd; }
+html[data-theme="dark"] .sla-tag-never { background: #2a1e47; color: #d8b4fe; }
+html[data-theme="dark"] .sla-overdue strong,
+html[data-theme="dark"] .ad-kpi.kpi-crit .ad-kpi-value { color: #fb7185; }
+html[data-theme="dark"] .sla-soon strong,
+html[data-theme="dark"] .ad-kpi.kpi-warn .ad-kpi-value { color: #fbbf24; }
+html[data-theme="dark"] .sla-never strong,
+html[data-theme="dark"] .ad-kpi.kpi-stale .ad-kpi-value { color: #c084fc; }
+html[data-theme="dark"] .sla-ok strong,
+html[data-theme="dark"] .ad-kpi.kpi-ok .ad-kpi-value { color: #4ade80; }
+html[data-theme="dark"] .ad-kpi.kpi-infra .ad-kpi-value { color: #60a5fa; }
+html[data-theme="dark"] .ad-kpi.is-active { background: #261a24; border-color: #e0354b; }
+html[data-theme="dark"] .ad-chip { background: rgba(224, 53, 75, .24); border-color: #8f2d3c; color: #ffb3be; }
+html[data-theme="dark"] .ad-quality-btn { background: #1b273a; border-color: var(--portal-line); color: var(--portal-ink); }
+html[data-theme="dark"] .ad-quality-btn:hover { background: #22324a; border-color: #4c6487; }
+html[data-theme="dark"] .ad-quality-btn.is-active { background: var(--portal-red-soft); border-color: #e0354b; color: #ffb3be; }
+html[data-theme="dark"] .ad-tab { background: var(--portal-surface); border-color: var(--portal-line); color: var(--portal-muted); }
+html[data-theme="dark"] .ad-tab:hover { background: #1f2e45; color: #fff; }
+html[data-theme="dark"] .ad-tab[aria-selected="true"] { background: var(--portal-red-soft); border-color: #8f2d3c; color: #ffb3be; }
+html[data-theme="dark"] .ad-bar-row:hover,
+html[data-theme="dark"] .ad-legend button:hover { background: #1f2e45; }
+html[data-theme="dark"] .ad-bar-track,
+html[data-theme="dark"] .ad-tech-track { background: #263448; }
+html[data-theme="dark"] .ad-donut-svg text:first-of-type { fill: #eaf1fb; }
+html[data-theme="dark"] .ad-donut-svg text:last-of-type { fill: #a9b7cc; }
+html[data-theme="dark"] .ad-tab-count { background: #253348; color: #eaf1fb; }
+html[data-theme="dark"] .portal-brand img { filter: brightness(1.18) contrast(1.06); }
+html[data-theme="dark"] .inspection-kpi meter,
+html[data-theme="dark"] .inspection-kpi meter::-webkit-meter-bar { background: #22352c; }
