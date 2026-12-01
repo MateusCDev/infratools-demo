@@ -304,7 +304,6 @@
     } finally {
       state.traceBusy = false;
       render();
-      if (state.traceResult?.point) mountInteractiveMap(state.traceResult);
     }
   }
 
