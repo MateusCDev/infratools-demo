@@ -1036,7 +1036,8 @@
     };
   }
 
-  // Carregador compartilhado de Leaflet + OpenFreeMap (MapLibre GL vetorial, Light/Dark nativo + fallback raster)
+  // Carregador compartilhado de Leaflet (60fps nativo) com seletor de camadas Ruas / Satélite / Híbrido / Escuro
+  const MAP_STYLE_KEY = 'infratools_map_style_v1';
   let mapEnginePromise = null;
   function loadExternalAsset(tag, attrs) {
     return new Promise((resolve, reject) => {
@@ -1052,7 +1053,7 @@
 
   function loadMapEngine() {
     if (typeof window === 'undefined') return Promise.reject(Error('Sem DOM'));
-    if (window.L && typeof window.L.maplibreGL === 'function') return Promise.resolve(window.L);
+    if (window.L) return Promise.resolve(window.L);
     if (mapEnginePromise) return mapEnginePromise;
     mapEnginePromise = (async () => {
       await Promise.all([
@@ -1060,18 +1061,6 @@
         loadExternalAsset('script', { src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' })
       ]);
       if (!window.L) throw Error('Leaflet indisponível');
-      // Carrega MapLibre GL + adaptador Leaflet para tiles vetoriais OpenFreeMap (sem API key, sem rate limit)
-      try {
-        await Promise.all([
-          loadExternalAsset('link', { rel: 'stylesheet', href: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css' }),
-          loadExternalAsset('script', { src: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js' })
-        ]);
-        if (window.maplibregl) {
-          await loadExternalAsset('script', { src: 'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js' });
-        }
-      } catch (_) {
-        // Segue com fallback raster se MapLibre falhar
-      }
       return window.L;
     })().catch(err => { mapEnginePromise = null; throw err; });
     return mapEnginePromise;
@@ -1079,22 +1068,55 @@
 
   function addOpenFreeMapLayer(L, map) {
     const isDark = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark';
-    const styleUrl = isDark
-      ? 'https://tiles.openfreemap.org/styles/dark'
-      : 'https://tiles.openfreemap.org/styles/liberty';
-    if (typeof L.maplibreGL === 'function' && typeof window !== 'undefined' && window.maplibregl) {
-      try {
-        const layer = L.maplibreGL({
-          style: styleUrl,
-          attribution: '&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; OpenStreetMap'
-        }).addTo(map);
-        return layer;
-      } catch (_) {}
-    }
-    return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const streets = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
+      maxZoom: 20,
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    });
+    const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      subdomains: 'abcd',
+      maxZoom: 20,
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    });
+    const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
+      attribution: '&copy; Esri World Imagery'
+    });
+    const hybrid = L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        attribution: '&copy; Esri World Imagery'
+      }),
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
+        subdomains: 'abcd',
+        maxZoom: 20,
+        opacity: 0.92,
+        attribution: '&copy; CARTO'
+      })
+    ]);
+
+    const baseLayers = {
+      '🗺 Ruas': streets,
+      '🛰 Satélite': satellite,
+      '🛰 Satélite + Ruas': hybrid,
+      '🌙 Escuro': dark
+    };
+
+    let saved = '';
+    try { saved = localStorage.getItem(MAP_STYLE_KEY) || ''; } catch (_) {}
+    const defaultKey = saved && baseLayers[saved]
+      ? saved
+      : (isDark ? '🌙 Escuro' : '🗺 Ruas');
+
+    const activeLayer = baseLayers[defaultKey];
+    activeLayer.addTo(map);
+    L.control.layers(baseLayers, null, { position: 'topright', collapsed: true }).addTo(map);
+
+    map.on('baselayerchange', ev => {
+      try { if (ev?.name) localStorage.setItem(MAP_STYLE_KEY, ev.name); } catch (_) {}
+    });
+    setTimeout(() => { try { map.invalidateSize(); } catch (_) {} }, 120);
+    return activeLayer;
   }
 
   global.OTDR_ENGINE = {

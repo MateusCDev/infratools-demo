@@ -373,7 +373,14 @@
         return;
       }
       const radBtn = e.target.closest('[data-viab-radius]');
-      if (radBtn) { vState.radius = Number(radBtn.dataset.viabRadius) || 300; render(); if (vState.result) runViability(); return; }
+      if (radBtn) {
+        vState.radius = Number(radBtn.dataset.viabRadius) || 300;
+        render();
+        if (String(vState.lat || '').trim() !== '' && String(vState.lng || '').trim() !== '') runViability();
+        else if (vState.addressQuery.trim().length >= 3) runGeocode();
+        else if (vState.result) runViability();
+        return;
+      }
       if (e.target.closest('[data-viab-geo]')) { runGeocode(); return; }
       if (e.target.closest('[data-viab-run]')) { runViability(); return; }
       if (e.target.closest('[data-viab-occ-run]')) { runOccupancy(); return; }

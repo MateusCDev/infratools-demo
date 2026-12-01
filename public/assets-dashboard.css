@@ -6,6 +6,9 @@
   display: grid;
   gap: 1.15rem;
 }
+.ad-shell > * {
+  min-width: 0;
+}
 
 .ad-header {
   display: flex;
@@ -367,10 +370,13 @@
   box-shadow: var(--portal-shadow);
   display: grid;
   gap: .85rem;
+  min-width: 0;
 }
 .ad-table-scroll {
   overflow-x: auto;
   max-width: 100%;
+  min-width: 0;
+  width: 100%;
 }
 .ad-table {
   width: 100%;

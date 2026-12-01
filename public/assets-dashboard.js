@@ -516,7 +516,11 @@ function adRenderTableSection(metrics) {
   const sorted = adSortRows(metrics.filteredAssets, sortBy, sortDir);
   if (!sorted.length) return '<div class="ad-empty">Nenhum ativo encontrado com os filtros atuais.</div>';
   const shown = sorted.slice(0, pageSize);
-  return `<div class="ad-table-scroll"><table class="ad-table">
+  const summaryBar = `<div class="ad-footer-bar">
+      <span>Exibindo <strong>${shown.length}</strong> de <strong>${sorted.length}</strong> ativos (clique em uma linha para abrir detalhes).</span>
+      ${sorted.length > shown.length ? `<button type="button" class="btn tiny" data-ad-more>Mostrar mais (+50)</button>` : ''}
+    </div>`;
+  return `${summaryBar}<div class="ad-table-scroll"><table class="ad-table">
     <thead><tr>
       ${sortHeader('station', 'POP / Local')}
       ${sortHeader('category', 'Categoria / Equip.')}
@@ -527,18 +531,15 @@ function adRenderTableSection(metrics) {
       ${sortHeader('lastInspection', 'Últ. Inspeção')}
     </tr></thead>
     <tbody>${shown.map(item => `<tr class="ad-clickable" data-ad-asset-idx="${item._idx}" title="Clique para ver detalhes">
-      <td><strong>${esc(item.station)}</strong>${item.stationCode ? `<div class="small muted ad-mono">${esc(item.stationCode)}</div>` : ''}</td>
-      <td><strong>${esc(item.equipment)}</strong><div class="small muted">${esc(item.category)}</div></td>
+      <td><strong>${esc(item.station || 'Sem POP')}</strong>${item.stationCode ? `<div class="small muted ad-mono">${esc(item.stationCode)}</div>` : ''}</td>
+      <td><strong>${esc(item.equipment || 'Equipamento')}</strong><div class="small muted">${esc(item.category || 'Sem categoria')}</div></td>
       <td><strong>${esc(item.maker || '—')}</strong><div class="small muted">${esc(item.model || '—')}</div></td>
       <td class="ad-mono">${esc(item.serial || '—')}</td>
       <td class="ad-mono">${esc(item.assetTag || '—')}</td>
       <td>${adPill(item.statusNorm)}</td>
       <td class="small">${esc(item.lastInspection || '—')}${item.stale ? '<div class="ad-stale-text">&gt; 90 dias</div>' : ''}</td>
     </tr>`).join('')}</tbody></table></div>
-    <div class="ad-footer-bar">
-      <span>Exibindo <strong>${shown.length}</strong> de <strong>${sorted.length}</strong> ativos (clique em uma linha para abrir detalhes).</span>
-      ${sorted.length > shown.length ? `<button type="button" class="btn tiny" data-ad-more>Mostrar mais (+50)</button>` : ''}
-    </div>`;
+    ${summaryBar}`;
 }
 
 function adRenderChips() {
