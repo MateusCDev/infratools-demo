@@ -254,12 +254,16 @@
           <h3>CTOs viáveis no raio (${(r.boxes || []).length})</h3>
           <div class="table-scroll">
             <table class="data-table">
-              <thead><tr><th>Caixa</th><th>Projeto</th><th>Distância drop</th><th>Portas livres</th><th>Ocupação</th><th>Splitters</th><th>Status OZmap</th></tr></thead>
+              <thead><tr><th>Caixa</th><th>Projeto</th><th>Distância drop</th><th>Portas livres</th><th>Ocupação</th><th>Splitters</th><th>Status OZmap</th><th>Localização</th></tr></thead>
               <tbody>
-                ${(r.boxes || []).length ? (r.boxes || []).map(b => {
+                ${(r.boxes || []).length ? (r.boxes || []).map((b, idx) => {
                   const pct = Number(b.occupancyPct) || 0;
                   const barColor = pct >= 85 ? '#c91c27' : pct >= 60 ? '#d98212' : '#168653';
                   const spl = Array.isArray(b.splitters) ? b.splitters.join(', ') : (b.pon || '—');
+                  const hasCoords = Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng));
+                  const mapsUrl = hasCoords ? `https://www.google.com/maps?q=${b.lat},${b.lng}` : '';
+                  const tgText = `CTO ${b.name}${b.projectName ? ' (' + b.projectName + ')' : ''} · Drop: ${b.distanceMeters} m · ${b.freePorts}/${b.totalPorts} portas livres`;
+                  const tgUrl = hasCoords ? `https://t.me/share/url?url=${encodeURIComponent(mapsUrl)}&text=${encodeURIComponent(tgText)}` : '';
                   return `<tr>
                     <td><strong>${escV(b.name)}</strong><br><small class="muted">${escV(b.boxTypeCode || 'CTO')}</small></td>
                     <td>${escV(b.projectName || '—')}</td>
@@ -268,8 +272,9 @@
                     <td><span class="viab-occ-bar"><i style="width:${pct}%;background:${barColor}"></i></span>${pct}%</td>
                     <td class="small">${escV(spl || '—')}</td>
                     <td>${b.implanted ? '<span class="tag green">Implantada</span>' : '<span class="tag amber">Projeto</span>'} ${b.certified ? '<span class="tag green">Certificada</span>' : ''}</td>
+                    <td>${hasCoords ? `<div style="display:flex;gap:4px;flex-wrap:nowrap"><button type="button" class="btn tiny" data-viab-copy-box="${idx}" title="Copiar link da localização desta caixa">📋 Copiar</button><a class="btn tiny" href="${escV(tgUrl)}" target="_blank" rel="noopener noreferrer" title="Enviar localização desta caixa no Telegram">✈️ Telegram</a><a class="btn tiny" href="${escV(mapsUrl)}" target="_blank" rel="noopener noreferrer" title="Abrir caixa no Google Maps">🗺</a></div>` : '—'}</td>
                   </tr>`;
-                }).join('') : '<tr><td colspan="7" class="muted">Nenhuma CTO viável encontrada neste raio.</td></tr>'}
+                }).join('') : '<tr><td colspan="8" class="muted">Nenhuma CTO viável encontrada neste raio.</td></tr>'}
               </tbody>
             </table>
           </div>
@@ -410,6 +415,22 @@
         const [lat, lng] = checkPt.dataset.viabCheckPt.split(',');
         vState.lat = lat; vState.lng = lng; vState.tab = 'viability';
         runViability();
+        return;
+      }
+      const copyBoxBtn = e.target.closest('[data-viab-copy-box]');
+      if (copyBoxBtn && vState.result?.boxes) {
+        const b = vState.result.boxes[Number(copyBoxBtn.dataset.viabCopyBox)];
+        if (b && Number.isFinite(Number(b.lat)) && Number.isFinite(Number(b.lng))) {
+          const mapsUrl = `https://www.google.com/maps?q=${b.lat},${b.lng}`;
+          const txt = [
+            `📍 *${b.name}* (${b.boxTypeCode || 'CTO'}${b.projectName ? ' · ' + b.projectName : ''})`,
+            `• Drop estimado: ${b.distanceMeters} m · Portas livres: ${b.freePorts}/${b.totalPorts}`,
+            `• Localização: ${mapsUrl}`
+          ].join('\n');
+          navigator.clipboard?.writeText(txt)
+            .then(() => { vState.copyNotice = `Localização da caixa ${b.name} copiada! Só colar no Telegram.`; render(); if (vState.result) mountViabilityMap(vState.result); })
+            .catch(() => { window.prompt('Copie o link da caixa:', txt); });
+        }
         return;
       }
       if (e.target.closest('[data-viab-copy]') && vState.result) {
