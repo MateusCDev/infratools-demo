@@ -1,0 +1,42 @@
+name: Revisão Mensal de Código e Sanitização (Demo)
+on:
+  schedule:
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  monthly-audit-demo:
+    name: Auditoria mensal (testes, sanitização e build Demo)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Executar suíte de testes e sanitização
+        run: node --test tests/*.test.cjs
+
+      - name: Verificar sintaxe de scripts JS/CJS
+        run: |
+          for f in public/*.js tools/*.cjs; do
+            node --check "$f"
+          done
+
+      - name: Validar build estático Demo
+        run: node tools/build-static.cjs --skip-prices dist
+
+      - name: Resumo da auditoria
+        run: |
+          {
+            echo "## Revisão Mensal — InfraTools Demo"
+            echo "- **Testes e sanitização:** Passou"
+            echo "- **Sintaxe JS/CJS:** Passou"
+            echo "- **Build estático:** Passou"
+          } >> "$GITHUB_STEP_SUMMARY"
