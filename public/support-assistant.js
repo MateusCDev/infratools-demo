@@ -150,7 +150,7 @@
   }
 
   function getUserContext() {
-    const gUser = (typeof window !== 'undefined' && window.googleUser) || null;
+    const gUser = (typeof googleUser !== 'undefined' && googleUser) || (typeof window !== 'undefined' && window.googleUser) || null;
     const role = gUser?.role === 'OPERACAO' ? 'OPERACAO' : 'GESTAO';
     const email = gUser?.email || 'demo@infratools.local';
     const params = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
