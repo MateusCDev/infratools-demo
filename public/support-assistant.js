@@ -391,16 +391,48 @@
     if (tab === 'learn') renderLearnTab();
   }
 
+  const UI_PREFS_KEY = 'infratools_support_ui_v1';
+  function loadUiPrefs() {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(UI_PREFS_KEY) || '{}');
+      return {
+        hidden: Boolean(parsed?.hidden),
+        x: Number.isFinite(parsed?.x) ? parsed.x : null,
+        y: Number.isFinite(parsed?.y) ? parsed.y : null
+      };
+    } catch (_) {
+      return { hidden: false, x: null, y: null };
+    }
+  }
+  function saveUiPrefs(prefs) {
+    try { localStorage.setItem(UI_PREFS_KEY, JSON.stringify(prefs)); } catch (_) {}
+  }
+
   function mountWidget() {
     if (document.getElementById('sup-fab')) return;
     const ctx = getUserContext();
+    const uiPrefs = loadUiPrefs();
 
-    const fab = document.createElement('button');
+    const fab = document.createElement('div');
     fab.id = 'sup-fab';
-    fab.type = 'button';
+    fab.role = 'button';
+    fab.tabIndex = 0;
     fab.className = 'sup-fab';
-    fab.setAttribute('aria-label', 'Abrir assistente de suporte autônomo');
-    fab.innerHTML = `<span>💬 Suporte</span><span id="sup-fab-badge" class="sup-fab-badge" hidden>0</span>`;
+    fab.setAttribute('aria-label', 'Abrir assistente de suporte autônomo (arraste para mover)');
+    fab.title = 'Clique para abrir · Arraste para mover pela tela';
+    fab.innerHTML =
+      `<span>💬 Suporte</span>` +
+      `<span id="sup-fab-badge" class="sup-fab-badge" hidden>0</span>` +
+      `<button type="button" class="sup-fab-hide" id="sup-fab-hide" aria-label="Ocultar botão de suporte" title="Ocultar suporte">−</button>`;
+
+    const restoreTab = document.createElement('button');
+    restoreTab.id = 'sup-restore-tab';
+    restoreTab.type = 'button';
+    restoreTab.className = 'sup-restore-tab';
+    restoreTab.setAttribute('aria-label', 'Mostrar botão de suporte');
+    restoreTab.title = 'Mostrar Suporte';
+    restoreTab.textContent = '💬';
+    restoreTab.hidden = !uiPrefs.hidden;
 
     const panel = document.createElement('section');
     panel.id = 'sup-panel';
@@ -412,7 +444,10 @@
           <strong>Assistente de Suporte</strong>
           <small id="sup-head-sub">Modo Demo</small>
         </div>
-        <button type="button" class="sup-close" id="sup-close" aria-label="Fechar suporte">×</button>
+        <div class="sup-head-actions">
+          <button type="button" class="sup-close" id="sup-hide-from-panel" aria-label="Ocultar suporte da tela" title="Ocultar suporte">−</button>
+          <button type="button" class="sup-close" id="sup-close" aria-label="Fechar suporte" title="Fechar janela">×</button>
+        </div>
       </header>
       <div class="sup-tabs" role="tablist">
         <button type="button" class="sup-tab active" data-sup-tab="chat">💬 Tirar dúvida</button>
@@ -471,12 +506,91 @@
     `;
 
     document.body.appendChild(fab);
+    document.body.appendChild(restoreTab);
     document.body.appendChild(panel);
     appendMessage('bot', 'Olá! Sou o Assistente de Suporte do InfraTools. Pergunte sobre qualquer módulo ou teste ensinar novas soluções na aba Aprender.', { isWelcome: true });
     renderChips();
     updateBadges();
 
-    fab.onclick = () => {
+    function clampFabPosition(x, y) {
+      const rect = fab.getBoundingClientRect();
+      const w = rect.width || 135;
+      const h = rect.height || 42;
+      const maxX = Math.max(8, window.innerWidth - w - 8);
+      const maxY = Math.max(8, window.innerHeight - h - 8);
+      return { x: Math.min(Math.max(8, x), maxX), y: Math.min(Math.max(8, y), maxY) };
+    }
+    function positionPanelNearFab() {
+      if (panel.hidden || window.innerWidth <= 600) {
+        panel.style.left = ''; panel.style.top = ''; panel.style.right = ''; panel.style.bottom = '';
+        return;
+      }
+      const fabRect = fab.getBoundingClientRect();
+      const pw = Math.min(410, window.innerWidth - 24);
+      const ph = Math.min(610, window.innerHeight - 104);
+      let left = fabRect.right - pw;
+      if (left < 12) left = fabRect.left;
+      left = Math.min(Math.max(12, left), Math.max(12, window.innerWidth - pw - 12));
+      let top = fabRect.top - ph - 12;
+      if (top < 12) top = fabRect.bottom + 12;
+      top = Math.min(Math.max(12, top), Math.max(12, window.innerHeight - ph - 12));
+      panel.style.left = left + 'px'; panel.style.top = top + 'px';
+      panel.style.right = 'auto'; panel.style.bottom = 'auto';
+    }
+    function applyFabPosition() {
+      if (uiPrefs.x !== null && uiPrefs.y !== null) {
+        const pos = clampFabPosition(uiPrefs.x, uiPrefs.y);
+        uiPrefs.x = pos.x; uiPrefs.y = pos.y;
+        fab.style.left = pos.x + 'px'; fab.style.top = pos.y + 'px';
+        fab.style.right = 'auto'; fab.style.bottom = 'auto';
+      }
+      fab.hidden = uiPrefs.hidden;
+      restoreTab.hidden = !uiPrefs.hidden;
+      if (uiPrefs.hidden) panel.hidden = true;
+      positionPanelNearFab();
+    }
+    function setSupportHidden(nextHidden) {
+      uiPrefs.hidden = Boolean(nextHidden);
+      saveUiPrefs(uiPrefs);
+      applyFabPosition();
+    }
+    applyFabPosition();
+
+    let dragState = null;
+    let suppressNextClick = false;
+    fab.addEventListener('pointerdown', ev => {
+      if (ev.target.closest('#sup-fab-hide')) return;
+      if (ev.button && ev.button !== 0) return;
+      const rect = fab.getBoundingClientRect();
+      dragState = { pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY, origX: rect.left, origY: rect.top, moved: false };
+      try { fab.setPointerCapture(ev.pointerId); } catch (_) {}
+    });
+    fab.addEventListener('pointermove', ev => {
+      if (!dragState || ev.pointerId !== dragState.pointerId) return;
+      const dx = ev.clientX - dragState.startX;
+      const dy = ev.clientY - dragState.startY;
+      if (!dragState.moved && Math.hypot(dx, dy) < 6) return;
+      dragState.moved = true;
+      fab.classList.add('dragging');
+      const pos = clampFabPosition(dragState.origX + dx, dragState.origY + dy);
+      uiPrefs.x = pos.x; uiPrefs.y = pos.y;
+      fab.style.left = pos.x + 'px'; fab.style.top = pos.y + 'px';
+      fab.style.right = 'auto'; fab.style.bottom = 'auto';
+      positionPanelNearFab();
+    });
+    const finishDrag = ev => {
+      if (!dragState || ev.pointerId !== dragState.pointerId) return;
+      const wasMoved = dragState.moved;
+      dragState = null;
+      fab.classList.remove('dragging');
+      try { fab.releasePointerCapture(ev.pointerId); } catch (_) {}
+      if (wasMoved) { suppressNextClick = true; saveUiPrefs(uiPrefs); setTimeout(() => { suppressNextClick = false; }, 120); }
+    };
+    fab.addEventListener('pointerup', finishDrag);
+    fab.addEventListener('pointercancel', finishDrag);
+    window.addEventListener('resize', applyFabPosition);
+
+    function togglePanel() {
       panel.hidden = !panel.hidden;
       if (!panel.hidden) {
         const freshCtx = getUserContext();
@@ -484,9 +598,19 @@
         if (learnTab) learnTab.hidden = !freshCtx.isManager;
         renderChips();
         updateBadges();
+        positionPanelNearFab();
         document.getElementById('sup-input')?.focus();
       }
+    }
+
+    fab.onclick = ev => {
+      if (ev.target.closest('#sup-fab-hide')) { ev.stopPropagation(); setSupportHidden(true); return; }
+      if (suppressNextClick) return;
+      togglePanel();
     };
+    fab.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); togglePanel(); } };
+    restoreTab.onclick = () => setSupportHidden(false);
+    document.getElementById('sup-hide-from-panel').onclick = () => setSupportHidden(true);
     document.getElementById('sup-close').onclick = () => { panel.hidden = true; };
 
     panel.addEventListener('click', ev => {
