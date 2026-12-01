@@ -1068,30 +1068,46 @@
 
   function addOpenFreeMapLayer(L, map) {
     const isDark = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark';
-    const streets = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
-      maxZoom: 20,
-      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    const tileOpts = { maxZoom: 19, keepBuffer: 4, updateWhenIdle: false };
+
+    const streets = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+      ...tileOpts,
+      attribution: '&copy; Esri &amp; contributors'
     });
-    const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      subdomains: 'abcd',
-      maxZoom: 20,
-      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      ...tileOpts,
+      attribution: '&copy; OpenStreetMap'
     });
+    const dark = L.layerGroup([
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+        ...tileOpts,
+        maxZoom: 16,
+        maxNativeZoom: 16,
+        attribution: '&copy; Esri'
+      }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+        ...tileOpts,
+        maxZoom: 16,
+        maxNativeZoom: 16,
+        attribution: '&copy; Esri'
+      })
+    ]);
     const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 19,
+      ...tileOpts,
       attribution: '&copy; Esri World Imagery'
     });
     const hybrid = L.layerGroup([
       L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 19,
+        ...tileOpts,
         attribution: '&copy; Esri World Imagery'
       }),
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_only_labels/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
-        maxZoom: 20,
-        opacity: 0.92,
-        attribution: '&copy; CARTO'
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', {
+        ...tileOpts,
+        opacity: 0.9
+      }),
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', {
+        ...tileOpts,
+        opacity: 0.95
       })
     ]);
 
@@ -1099,14 +1115,15 @@
       '🗺 Ruas': streets,
       '🛰 Satélite': satellite,
       '🛰 Satélite + Ruas': hybrid,
-      '🌙 Escuro': dark
+      '🌙 Escuro': dark,
+      '🌍 OpenStreetMap': osm
     };
 
     let saved = '';
     try { saved = localStorage.getItem(MAP_STYLE_KEY) || ''; } catch (_) {}
     const defaultKey = saved && baseLayers[saved]
       ? saved
-      : (isDark ? '🌙 Escuro' : '🗺 Ruas');
+      : (isDark ? '🛰 Satélite + Ruas' : '🗺 Ruas');
 
     const activeLayer = baseLayers[defaultKey];
     activeLayer.addTo(map);
