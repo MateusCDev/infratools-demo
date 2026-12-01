@@ -1036,12 +1036,75 @@
     };
   }
 
+  // Carregador compartilhado de Leaflet + OpenFreeMap (MapLibre GL vetorial, Light/Dark nativo + fallback raster)
+  let mapEnginePromise = null;
+  function loadExternalAsset(tag, attrs) {
+    return new Promise((resolve, reject) => {
+      const sel = tag === 'link' ? `link[href="${attrs.href}"]` : `script[src="${attrs.src}"]`;
+      if (typeof document !== 'undefined' && document.querySelector(sel)) { resolve(); return; }
+      const el = document.createElement(tag);
+      for (const [k, v] of Object.entries(attrs)) el[k] = v;
+      el.onload = () => resolve();
+      el.onerror = () => reject(Error('Falha ao carregar ' + (attrs.src || attrs.href)));
+      document.head.append(el);
+    });
+  }
+
+  function loadMapEngine() {
+    if (typeof window === 'undefined') return Promise.reject(Error('Sem DOM'));
+    if (window.L && typeof window.L.maplibreGL === 'function') return Promise.resolve(window.L);
+    if (mapEnginePromise) return mapEnginePromise;
+    mapEnginePromise = (async () => {
+      await Promise.all([
+        loadExternalAsset('link', { rel: 'stylesheet', href: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' }),
+        loadExternalAsset('script', { src: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js' })
+      ]);
+      if (!window.L) throw Error('Leaflet indisponível');
+      // Carrega MapLibre GL + adaptador Leaflet para tiles vetoriais OpenFreeMap (sem API key, sem rate limit)
+      try {
+        await Promise.all([
+          loadExternalAsset('link', { rel: 'stylesheet', href: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css' }),
+          loadExternalAsset('script', { src: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js' })
+        ]);
+        if (window.maplibregl) {
+          await loadExternalAsset('script', { src: 'https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js' });
+        }
+      } catch (_) {
+        // Segue com fallback raster se MapLibre falhar
+      }
+      return window.L;
+    })().catch(err => { mapEnginePromise = null; throw err; });
+    return mapEnginePromise;
+  }
+
+  function addOpenFreeMapLayer(L, map) {
+    const isDark = typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark';
+    const styleUrl = isDark
+      ? 'https://tiles.openfreemap.org/styles/dark'
+      : 'https://tiles.openfreemap.org/styles/liberty';
+    if (typeof L.maplibreGL === 'function' && typeof window !== 'undefined' && window.maplibregl) {
+      try {
+        const layer = L.maplibreGL({
+          style: styleUrl,
+          attribution: '&copy; <a href="https://openfreemap.org" target="_blank" rel="noopener noreferrer">OpenFreeMap</a> &copy; OpenStreetMap'
+        }).addTo(map);
+        return layer;
+      } catch (_) {}
+    }
+    return L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+  }
+
   global.OTDR_ENGINE = {
     parseSorBuffer,
     extractPdfTextBrowser,
     parseOtdrPdfText,
     extractZipEntries,
     unitToMeters,
+    loadMapEngine,
+    addOpenFreeMapLayer,
     classifyOtdrEvents,
     finalizeParsedOtdr,
     parseKmlNetwork,

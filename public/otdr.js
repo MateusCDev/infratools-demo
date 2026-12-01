@@ -259,6 +259,7 @@
     }
     state.traceBusy = true;
     state.traceError = '';
+    state.traceResult = null;
     render();
     try {
       if (state.mode === 'kml') {
@@ -272,18 +273,31 @@
         if (!state.selectedOrigin || !state.selectedCableId) {
           throw Error('Busque e selecione um POP/Caixa de origem e o cabo de saída no OZmap.');
         }
-        state.traceResult = await ozApi('/trace', {
-          method: 'POST',
-          body: {
-            originKind: state.selectedOrigin.kind,
-            originId: state.selectedOrigin.id,
-            cableId: state.selectedCableId,
-            targetMeters,
-            launchCableMeters: state.launchCableMeters,
-            extraSlackPct: state.extraSlackPct,
-            branchPath: state.branchPath
-          }
-        });
+        const input = {
+          originKind: state.selectedOrigin.kind,
+          originId: state.selectedOrigin.id,
+          cableId: state.selectedCableId,
+          targetMeters,
+          launchCableMeters: state.launchCableMeters,
+          extraSlackPct: state.extraSlackPct,
+          branchPath: [...state.branchPath],
+          allowContinuation: true
+        };
+        const parts = [];
+        let result;
+        do {
+          result = await ozApi('/trace', {
+            method: 'POST',
+            body: { ...input, continuation: result?.continuation }
+          });
+          parts.push(result);
+        } while (result.continuation);
+        state.traceResult = {
+          ...result,
+          routePoints: parts.flatMap(part => part.routePoints),
+          boxesAlongRoute: parts.flatMap(part => part.boxesAlongRoute),
+          junctions: parts.flatMap(part => part.junctions)
+        };
       }
     } catch (err) {
       state.traceError = err.message;
@@ -645,20 +659,7 @@
   }
 
   function loadLeafletOnce() {
-    if (window.L) return Promise.resolve(window.L);
-    if (leafletPromise) return leafletPromise;
-    leafletPromise = new Promise((resolve, reject) => {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-      document.head.append(css);
-      const sc = document.createElement('script');
-      sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      sc.onload = () => window.L ? resolve(window.L) : reject(Error('Leaflet indisponível'));
-      sc.onerror = () => reject(Error('Offline'));
-      document.head.append(sc);
-    });
-    return leafletPromise;
+    return window.OTDR_ENGINE.loadMapEngine();
   }
 
   async function mountInteractiveMap(res) {
@@ -673,10 +674,7 @@
       if (!box.isConnected) return;
       box.innerHTML = '';
       leafletMap = L.map(box).setView([res.point.lat, res.point.lng], 16);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap'
-      }).addTo(leafletMap);
+      window.OTDR_ENGINE.addOpenFreeMapLayer(L, leafletMap);
       if (res.routePoints?.length >= 2) {
         const line = L.polyline(res.routePoints, { color: '#1a6498', weight: 4, opacity: 0.85 }).addTo(leafletMap);
         leafletMap.fitBounds(line.getBounds().pad(0.18));
@@ -816,7 +814,7 @@
       if (!box.isConnected) return;
       box.innerHTML = '';
       heatMap = L.map(box).setView([clusters[0].lat, clusters[0].lng], 13);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(heatMap);
+      window.OTDR_ENGINE.addOpenFreeMapLayer(L, heatMap);
       const bounds = [];
       for (const cl of clusters) {
         bounds.push([cl.lat, cl.lng]);
@@ -1556,3 +1554,4 @@
     }
   };
 })();
+

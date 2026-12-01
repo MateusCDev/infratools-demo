@@ -135,49 +135,36 @@
   }
 
   function loadLeaflet() {
-    if (window.L) return Promise.resolve(window.L);
-    if (vLeafletPromise) return vLeafletPromise;
-    vLeafletPromise = new Promise((ok, fail) => {
-      if (!document.querySelector('link[href*="leaflet"]')) {
-        const css = document.createElement('link');
-        css.rel = 'stylesheet';
-        css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
-        document.head.append(css);
-      }
-      const sc = document.createElement('script');
-      sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
-      sc.onload = () => window.L ? ok(window.L) : fail(Error('Leaflet indisponível'));
-      sc.onerror = () => fail(Error('Offline'));
-      document.head.append(sc);
-    });
-    return vLeafletPromise;
+    return window.OTDR_ENGINE.loadMapEngine();
   }
 
   async function mountViabilityMap(res) {
     const el = document.getElementById('viab-map-box');
-    if (!el || !res?.query) return;
+    const q = res?.query || (res?.point ? { lat: res.point.lat, lng: res.point.lng, radius: res.radius || 300 } : null);
+    if (!el || !q) return;
     if (vMap) { try { vMap.remove(); } catch (_) {} vMap = null; }
     try {
       const L = await loadLeaflet();
       if (!el.isConnected) return;
       el.innerHTML = '';
-      vMap = L.map(el).setView([res.query.lat, res.query.lng], 16);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(vMap);
-      L.circle([res.query.lat, res.query.lng], {
-        radius: res.query.radius, color: '#1a6498', fillColor: '#1a6498', fillOpacity: 0.08, weight: 1.5, dashArray: '6 4'
+      vMap = L.map(el).setView([q.lat, q.lng], 16);
+      window.OTDR_ENGINE.addOpenFreeMapLayer(L, vMap);
+      L.circle([q.lat, q.lng], {
+        radius: q.radius, color: '#1a6498', fillColor: '#1a6498', fillOpacity: 0.08, weight: 1.5, dashArray: '6 4'
       }).addTo(vMap);
-      L.circleMarker([res.query.lat, res.query.lng], {
+      L.circleMarker([q.lat, q.lng], {
         radius: 9, color: '#fff', weight: 3, fillColor: '#1a6498', fillOpacity: 1
-      }).bindPopup(`<strong>Ponto consultado</strong><br>${res.query.lat}, ${res.query.lng}<br>Clique em outro ponto do mapa para reconsultar`).addTo(vMap);
+      }).bindPopup(`<strong>Ponto consultado</strong><br>${q.lat}, ${q.lng}<br>Clique em outro ponto do mapa para reconsultar`).addTo(vMap);
       for (const b of res.boxes || []) {
         L.circleMarker([b.lat, b.lng], {
           radius: 8, color: '#fff', weight: 2, fillColor: '#168653', fillOpacity: 1
-        }).bindPopup(`<strong>${escV(b.name)} (${escV(b.boxTypeCode)})</strong><br>Drop: <strong>${b.distanceMeters} m</strong><br>Portas livres: <strong>${b.freePorts}</strong>/${b.totalPorts}`).addTo(vMap);
+        }).bindPopup(`<strong>${escV(b.name)} (${escV(b.boxTypeCode || 'CTO')})</strong><br>Drop: <strong>${b.distanceMeters} m</strong><br>Portas livres: <strong>${b.freePorts}</strong>/${b.totalPorts}`).addTo(vMap);
       }
       for (const b of res.refusedBoxes || []) {
+        const why = Array.isArray(b.reasons) ? b.reasons.join('; ') : (b.reason || 'Indisponível');
         L.circleMarker([b.lat, b.lng], {
           radius: 6, color: '#fff', weight: 1.5, fillColor: '#c91c27', fillOpacity: 0.85
-        }).bindPopup(`<strong>${escV(b.name)} (${escV(b.boxTypeCode)})</strong><br>${escV(b.reasons.join('; '))}`).addTo(vMap);
+        }).bindPopup(`<strong>${escV(b.name)} (${escV(b.boxTypeCode || 'CTO')})</strong><br>${escV(why)}`).addTo(vMap);
       }
       vMap.on('click', ev => {
         vState.lat = ev.latlng.lat.toFixed(6);
