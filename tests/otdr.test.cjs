@@ -137,7 +137,8 @@ test('parser PDF reconhece os 3 modelos reais (VIAVI, portátil 1625 nm e Yokoga
     E 7.63752 0.73819 0.000 2.895 0.138 1.46000`;
   const r3 = engine.parseOtdrPdfText(yokoText, 'yokogawa.pdf');
   assert.equal(r3.meta.supplier, 'Yokogawa');
-  assert.equal(r3.meta.cableId, 'PTP SMF X NOVO - 46');
+  assert.equal(r3.meta.circuitName, 'PTP SMF X NOVO - 46');
+  assert.equal(r3.meta.cableId, 'DIO.03');
   assert.equal(r3.events.length, 3);
   assert.equal(r3.events[1].severity, 'warn');
   assert.equal(r3.events[2].distanceMeters, 7637.52);
